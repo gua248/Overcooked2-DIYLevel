@@ -1,0 +1,7 @@
+.vs/
+lib/
+bin/
+*.pdb
+obj/
+*.pdf
+todo*
