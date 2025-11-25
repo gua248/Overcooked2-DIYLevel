@@ -1,18 +1,18 @@
 ﻿using AssetBundles;
-using GameModes.Horde;
 using HarmonyLib;
 using LevelEditorStub;
 using OC2DIYLevel.Extension;
 using System;
+using System.Collections;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Team17.Online.Multiplayer;
+using System.Text;
+using System.Xml.Linq;
+using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
-
 
 
 namespace OC2DIYLevel
@@ -20,48 +20,135 @@ namespace OC2DIYLevel
     public static class Patch
     {
         [HarmonyPrefix]
-        [HarmonyPatch(typeof(MetaGameProgress), "GetDLCSeen")]
-        private static bool MetaGameProgress_GetDLCSeen_Patch(DLCFrontendData _data, ref bool __result)
+        [HarmonyPatch(typeof(SaveSlotElement), "ServerLoadCampaign")]
+        private static bool SaveSlotElement_ServerLoadCampaign_Patch(SaveSlotElement __instance, GameSession session)
         {
-            if (_data == DIYLevelEntryUI.testDLCFrontendData && _data != null)
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            DIYLevelAssetBundleManager.LoadLevelServer(DIYLevelEntryUI.selectedLevel);
+            if (T17FrontendFlow.Instance != null)
             {
-                __result = true;
-                return false;
+                T17FrontendFlow.Instance.HideWaitingForPlayers();
             }
-            return true;
+            __instance.GetType()
+                .GetField("m_bTriggeredLoad", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .SetValue(__instance, true);
+            return false;
         }
 
         [HarmonyPrefix]
-        [HarmonyPatch(typeof(MetaGameProgress), "SetDLCSeen")]
-        private static bool MetaGameProgress_SetDLCSeen_Patch(DLCFrontendData _data)
+        [HarmonyPatch(typeof(GameProgress.GameProgressData), "FarthestProgressedLevel")]
+        private static bool GameProgressData_FarthestProgressedLevel_Patch(GameProgress.GameProgressData __instance, ref int __result)
         {
-            if (_data == DIYLevelEntryUI.testDLCFrontendData && _data != null)
-            {
-                return false;
-            }
-            return true;
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = __instance.LastLevelEntered;
+            return false;
         }
 
         [HarmonyPrefix]
-        [HarmonyPatch(typeof(FrontendDLCMenu), "OnLoadGameButtonPressed")]
-        [HarmonyPatch(typeof(FrontendDLCMenu), "OnNewGameButtonPressed")]
-        private static bool FrontendDLCMenu_OnNewGameButtonPressed_Patch(DLCFrontendData dlcData)
+        [HarmonyPatch(typeof(PCSaveManager), "GetFileAddress")]
+        private static bool PCSaveManager_GetFileAddress_Patch(object _type, int _slot, int _dlcNumber, ref string __result)
         {
-            if (dlcData == DIYLevelEntryUI.testDLCFrontendData && dlcData != null
-                && AnalyticsPublicizer.IsServer())
-            {
-                DIYLevelEntryUI.ShowLevelSelectionMenu.Invoke();
-                //DIYLevelAssetBundleManager.LoadLevelServer("s_test_level_2");
-                return false;
-            }
-            return true;
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            Type type = AccessTools.TypeByName("PCSaveManager+Type");
+            if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
+            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelSaveManager.GetFileAddress(_slot);
+            return false;
         }
 
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PCSaveManager), "LoadData")]
+        private static bool PCSaveManager_LoadData_Patch(int _dlcNumber, ref SaveLoadResult __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
+            __result = DIYLevelSaveManager.LoadData();
+            return false;
+        }
 
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(PCSaveManager), "HasSaveFile")]
+        private static IEnumerator PCSaveManager_HasSaveFile_Patch(IEnumerator __result, SaveMode _mode, int _slot, int _dlcNumber, ReturnValue<SaveLoadResult> _result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized ||
+                _dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId)
+            {
+                while (__result.MoveNext())
+                    yield return __result.Current;
+                yield break;
+            }
 
+            string path = DIYLevelSaveManager.GetFileAddress(_slot);
+            _result.Value = (File.Exists(path) ? SaveLoadResult.Exists : SaveLoadResult.NotExist);
+            if (_result.Value == SaveLoadResult.Exists)
+            {
+                try
+                {
+                    byte[] array = File.ReadAllBytes(path);
+                    string text = Encoding.UTF8.GetString(array);
+                    DIYLevelSaveManager.DIYLevelSaveData data = JsonUtility.FromJson<DIYLevelSaveManager.DIYLevelSaveData>(text);
+                    DIYLevelSaveManager.LevelData[] levelDatas = data.levelDataJson.Select(x => JsonUtility.FromJson<DIYLevelSaveManager.LevelData>(x)).ToArray();
+                }
+                catch (Exception)
+                {
+                    _result.Value = SaveLoadResult.Corrupted;
+                }
+            }
+            yield break;
+        }
 
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(SelectSaveDialog), "CreateFreshGameSessionForSlot")]
+        private static bool SelectSaveDialog_CreateFreshGameSessionForSlot_Patch(int _dlcNum, int _slotNum, ref GameSession __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
+            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum);
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(SelectSaveDialog), "GetDLCFrontendData")]
+        private static bool SelectSaveDialog_GetDLCFrontendData_Patch(int dlcNum, ref DLCFrontendData __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelAssetBundleManager.diyDLCFrontendData;
+            return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(CoopStarRatingUIController), "SetScoreData")]
+        private static void CoopStarRatingUIController_SetScoreData_Patch()
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return;
+
+            gameSession.SaveSession();
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PCSaveManager), "SaveFile")]
+        private static bool PCSaveManager_SaveFile_Patch(object _type, int _slot, int _dlcNumber, ref SaveLoadResult __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            Type type = AccessTools.TypeByName("PCSaveManager+Type");
+            if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
+            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelSaveManager.SaveFile();
+            return false;
+        }
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientFryingContentsCosmeticDecisions), "StartSynchronising")]
@@ -143,7 +230,10 @@ namespace OC2DIYLevel
                     Dictionary<string, string[]> m_Dependencies = (Dictionary<string, string[]>)typeof(AssetBundleManager)
                         .GetField("m_Dependencies", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                         .GetValue(null);
-                    string[] allDependencies = dependencies.SelectMany(x => m_AssetBundleManifest.GetAllDependencies(x)).Distinct().ToArray();
+                    string[] allDependencies = dependencies
+                        .SelectMany(x => m_AssetBundleManifest.GetAllDependencies(x))
+                        .Concat(dependencies)
+                        .Distinct().ToArray();
                     if (!m_Dependencies.ContainsKey(assetBundleName))
                     {
                         m_Dependencies.Add(assetBundleName, allDependencies);
@@ -154,6 +244,7 @@ namespace OC2DIYLevel
                             .GetMethod("LoadAssetBundleInternal", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                             .Invoke(null, new object[] { allDependencies[j], async, false });
                     }
+                    return false;
                 }
             }
             return true;
@@ -183,7 +274,7 @@ namespace OC2DIYLevel
             {
                 if (kv.Value.levelInfos.Contains(x => x.sceneName == assetBundleName))
                 {
-                    DIYLevelAssetBundleManager.LoadLevelClientPatch(kv.Value, assetBundleName);
+                    DIYLevelAssetBundleManager.LoadLevelClientPatch(assetBundleName);
                     return;
                 }
             }
@@ -191,7 +282,7 @@ namespace OC2DIYLevel
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(MetaGameProgress), "ByteLoad")]
-        public static void MetaGameProgress_ByteLoad_Patch()
+        private static void MetaGameProgress_ByteLoad_Patch()
         {
             DIYLevelAssetBundleManager.Initialize();
         }
@@ -205,6 +296,60 @@ namespace OC2DIYLevel
                 DIYLevelEntryUI.AddUI();
             }
         }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "GetLastSaveSlot")]
+        private static bool MetaGameProgress_GetLastSaveSlot_Patch(int _dlcNum, ref int __result)
+        {
+            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+            __result = -1;
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "SetLastSaveSlot")]
+        private static bool MetaGameProgress_SetLastSaveSlot_Patch(int _dlcNum)
+        {
+            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "GetDLCSeen")]
+        private static bool MetaGameProgress_GetDLCSeen_Patch(DLCFrontendData _data, ref bool __result)
+        {
+            if (_data == DIYLevelAssetBundleManager.diyDLCFrontendData && _data != null)
+            {
+                __result = true;
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "SetDLCSeen")]
+        private static bool MetaGameProgress_SetDLCSeen_Patch(DLCFrontendData _data)
+        {
+            if (_data == DIYLevelAssetBundleManager.diyDLCFrontendData && _data != null)
+            {
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(FrontendDLCMenu), "OnLoadGameButtonPressed")]
+        //[HarmonyPatch(typeof(FrontendDLCMenu), "OnNewGameButtonPressed")]
+        private static bool FrontendDLCMenu_OnLoadGameButtonPressed_Patch(DLCFrontendData dlcData)
+        {
+            if (dlcData == DIYLevelAssetBundleManager.diyDLCFrontendData && dlcData != null
+                && AnalyticsPublicizer.IsServer())
+            {
+                DIYLevelEntryUI.ShowLevelSelectionMenu.Invoke();
+                return false;
+            }
+            return true;
+        }
     }
 
     public static class ServerMessengerPatch
@@ -213,17 +358,34 @@ namespace OC2DIYLevel
         {
             harmony.Patch(
                 AccessTools.Method("ServerMessenger:LoadLevel", new Type[] { typeof(string), typeof(GameState), typeof(bool), typeof(GameState) }),
-                new HarmonyMethod(typeof(ServerMessengerPatch).GetMethod("LoadLevel_Patch")));
+                new HarmonyMethod(typeof(ServerMessengerPatch).GetMethod("LoadLevel_Patch", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)));
         }
 
-        public static void LoadLevel_Patch(string sceneName, ref GameState setAtLoadingBegin, ref GameState waitForHide)
+        private static bool LoadLevel_Patch(string sceneName, ref GameState setAtLoadingBegin, ref GameState waitForHide, bool bUseLoadingScreen)
         {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return;
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             if (sceneName == "StartScreen")
             {
                 setAtLoadingBegin = GameState.MainMenu;
                 waitForHide = GameState.NotSet;
+                return true;
             }
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            ServerUserSystem.LockEngagement();
+            InviteMonitor.SwitchHandlerType(InviteMonitor.HandlerType.None);
+            ServerMessengerPublicizer.get_m_LevelLoadByName().Initialise(setAtLoadingBegin, waitForHide, sceneName, bUseLoadingScreen);
+            if (ServerMessengerPublicizer.get_m_LocalServer() != null)
+            {
+                ServerMessengerPublicizer.get_m_LocalServer().BroadcastMessageToAll(MessageType.LevelLoadByName, ServerMessengerPublicizer.get_m_LevelLoadByName(), true);
+                ServerMessengerPublicizer.set_m_deferredLoadLevelState(ServerMessengerPublicizer.DeferredLoadLevelState.eInvalid);
+            }
+            else
+            {
+                ServerMessengerPublicizer.set_m_deferredLoadLevelState(ServerMessengerPublicizer.DeferredLoadLevelState.eLoadByName);
+            }
+            return false;
         }
     }
 }

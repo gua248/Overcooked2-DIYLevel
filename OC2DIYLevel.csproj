@@ -49,7 +49,7 @@
     </Reference>
     <Reference Include="LevelEditorStub">
       <HintPath>..\..\test\OC2Level\Library\ScriptAssemblies\LevelEditorStub.dll</HintPath>
-      <Private>False</Private>
+      <Private>True</Private>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -73,8 +73,16 @@
       <HintPath>lib\UnityEngine.CoreModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule">
+      <HintPath>lib\UnityEngine.JSONSerializeModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine.ParticleSystemModule">
       <HintPath>lib\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>lib\UnityEngine.PhysicsModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityEngine.UI">
@@ -83,6 +91,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="LevelEditor\DIYLevelSaveManager.cs" />
     <Compile Include="LevelEditor\PseudoPrefabConveyor.cs" />
     <Compile Include="LevelEditor\PseudoPrefabAttachingFoodSpawner.cs" />
     <Compile Include="LevelEditor\PseudoPrefabFlamethrower.cs" />
@@ -102,6 +111,7 @@
     <Compile Include="LevelEditor\PseudoPrefabPlayer.cs" />
     <Compile Include="LevelEditor\PseudoPrefabServingStation.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTeleportal.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabTerminal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
     <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

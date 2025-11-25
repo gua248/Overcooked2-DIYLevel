@@ -9,16 +9,31 @@ namespace OC2DIYLevel
 {
     public static class DIYLevelEntryUI
     {
-        public static DLCFrontendData testDLCFrontendData;
+        public static string selectedLevel = string.Empty;
+
         public static Button.ButtonClickedEvent ShowLevelSelectionMenu;
+        
         private static FrontendOptionsMenu gameSettingsMenu = null;
         private static FrontendOptionsMenu levelSelectionMenu = null;
+        private static DlcSelectButton dlcSelectButton = null;
+
+        private static bool Added
+        {
+            get
+            {
+                levelSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
+                return levelSelectionMenu != null;
+            }
+        }
 
         public static void AddUI()
         {
             AddDLCMenuUI();
-            AddLevelSelectionUI();
-            AddLevelUI();
+            if (!Added)
+            {
+                AddLevelSelectionUI();
+                AddLevelUI();
+            }
         }
 
         private static void AddDLCMenuUI()
@@ -26,35 +41,18 @@ namespace OC2DIYLevel
             GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/DLCMenu/DLCBody/CarouselRootMenu");
             if (root == null) return;
 
-            if (testDLCFrontendData == null)
-            {
-                testDLCFrontendData = ScriptableObject.CreateInstance<DLCFrontendData>();
-                testDLCFrontendData.name = "DLC_DIYLevel";
-                testDLCFrontendData.m_NameLocalizationKey = "\"More Levels\"";
-                testDLCFrontendData.m_DescriptionLocalizationKey =
-                    Localization.GetLanguage() == SupportedLanguages.Chinese ?
-                    "\"游玩来自玩家社区的更多关卡！\"" :
-                    "\"Enjoy extra levels from the community!\"";
-                testDLCFrontendData.m_PreviewImage = DIYLevelAssetBundleManager.GetCover();
-                //dlcFrontendData.m_PopupImage = null;
-                //dlcFrontendData.m_PopupOrder = 0;
-                testDLCFrontendData.m_DLCID = 123456;
-                testDLCFrontendData.m_type = DLCType.Levels;
-                testDLCFrontendData.m_IsFreeDLC = true;
-                testDLCFrontendData.m_IsSeasonPassDLC = false;
-            }
-
             GameObject entryUIObject = root.transform.Find("Postcard (7)").gameObject;
             entryUIObject.SetActive(true);
-            entryUIObject.GetComponent<DlcSelectButton>().Setup(testDLCFrontendData);
+            dlcSelectButton = entryUIObject.GetComponent<DlcSelectButton>();
+            dlcSelectButton.Setup(DIYLevelAssetBundleManager.diyDLCFrontendData);
+            (dlcSelectButton.GetType()
+                .GetField("m_middleButton", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(dlcSelectButton) as Component).gameObject.SetActive(false);
         }
 
         private static void AddLevelSelectionUI()
         {
             gameSettingsMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/GameOptions").GetComponent<FrontendOptionsMenu>();
-            levelSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
-            if (levelSelectionMenu != null)
-                return;
 
             GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
             FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
@@ -146,11 +144,24 @@ namespace OC2DIYLevel
                     buttonClickedEvent.AddListener(delegate ()
                     {
                         if (AnalyticsPublicizer.IsServer())
-                            DIYLevelAssetBundleManager.LoadLevelServer(level.sceneName);
+                            OnLevelSelected(level.sceneName);
                     });
                     button.onClick = buttonClickedEvent;
                 }
             }
+        }
+
+        private static void OnLevelSelected(string sceneName)
+        {
+            FrontendDLCMenu frontendDLCMenu = dlcSelectButton.GetType()
+                .GetField("m_buttonHandler", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(dlcSelectButton) as FrontendDLCMenu;
+            SelectSaveDialog selectSaveDialog = T17FrontendFlow.Instance.gameObject.RequireComponentRecursive<SelectSaveDialog>();
+            selectSaveDialog.Mode = SaveDialogMode.LoadGame;
+            selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
+            selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, frontendDLCMenu, null, false);
+
+            selectedLevel = sceneName;
         }
     }
 }

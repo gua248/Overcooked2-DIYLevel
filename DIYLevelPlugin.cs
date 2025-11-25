@@ -7,10 +7,11 @@ using UnityEngine;
 
 namespace OC2DIYLevel
 {
-    [BepInPlugin("dev.gua.overcooked.diylevel", "Overcooked2 DIYLevel Plugin", "0.1")]
+    [BepInPlugin("dev.gua.overcooked.diylevel", "Overcooked2 DIYLevel Plugin", VERSION)]
     [BepInProcess("Overcooked2.exe")]
     public class DIYLevelPlugin : BaseUnityPlugin
     {
+        public const string VERSION = "0.2";
         static DIYLevelPlugin pluginInstance;
         static Harmony patcher;
 

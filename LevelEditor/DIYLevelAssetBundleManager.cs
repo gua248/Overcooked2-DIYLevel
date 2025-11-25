@@ -1,14 +1,14 @@
-﻿using AssetBundles;
+﻿using LevelEditorStub;
+using OC2DIYLevel.Extension;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using UnityEngine;
-using LevelEditorStub;
-using OC2DIYLevel.Extension;
+using System.Xml.Linq;
 using Team17.Online;
+using UnityEngine;
 
 
 namespace OC2DIYLevel
@@ -18,6 +18,9 @@ namespace OC2DIYLevel
         const string commonBundleName = "common";
         const string rootLevelFolderName = "levels";
 
+        public static DLCFrontendData diyDLCFrontendData;
+        public const int diyLevelDLCId = 15;
+
         private static DIYLevelAssetBundleManager Instance;
 
         private static AssetBundle commonBundle;
@@ -26,6 +29,11 @@ namespace OC2DIYLevel
         private static PseudoPrefabSO configTemplateSO;
 
         public static List<KeyValuePair<string, LevelSetInfoSO>> levelSetInfos;
+
+        public static LevelInfoSO[] GetAllLevelInfos()
+        {
+            return levelSetInfos.SelectMany(x => x.Value.levelInfos).ToArray();
+        }
 
         public static bool IsInitialized { get { return commonBundle != null; } }
 
@@ -84,40 +92,55 @@ namespace OC2DIYLevel
                 }
                 levelSetInfos.Add(new KeyValuePair<string, LevelSetInfoSO>(levelSetFolder.FullName, levelSetInfoSO));
             }
+
+            if (diyDLCFrontendData == null)
+            {
+                diyDLCFrontendData = ScriptableObject.CreateInstance<DLCFrontendData>();
+                diyDLCFrontendData.name = "DLC_DIYLevel";
+                diyDLCFrontendData.m_NameLocalizationKey = "\"More Levels\"";
+                diyDLCFrontendData.m_DescriptionLocalizationKey =
+                    Localization.GetLanguage() == SupportedLanguages.Chinese ?
+                    "\"游玩来自玩家社区的更多关卡！\"" :
+                    "\"Enjoy extra levels from the community!\"";
+                diyDLCFrontendData.m_PreviewImage = DIYLevelAssetBundleManager.GetCover();
+                //dlcFrontendData.m_PopupImage = null;
+                //dlcFrontendData.m_PopupOrder = 0;
+                diyDLCFrontendData.m_DLCID = diyLevelDLCId;
+                diyDLCFrontendData.m_type = DLCType.Levels;
+                diyDLCFrontendData.m_IsFreeDLC = true;
+                diyDLCFrontendData.m_IsSeasonPassDLC = false;
+            }
         }
 
-        public static SceneDirectoryData SetupSceneDirectoryData(LevelSetInfoSO levelSetInfo)
+        //public static SceneDirectoryData SetupSceneDirectoryData(LevelSetInfoSO levelSetInfo)
+        //{
+        //    var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(configTemplateSO, levelSetInfo.levelInfos);
+        //    return diyLevelSceneDirectoryData;
+        //}
+
+        public static SceneDirectoryData SetupSceneDirectoryData()
         {
-            var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(configTemplateSO, levelSetInfo);
+            var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(configTemplateSO, GetAllLevelInfos());
             return diyLevelSceneDirectoryData;
         }
 
         public static void LoadLevelServer(string sceneName)
         {
-            GameSession gameSession = GameUtils.GetGameSession();
-            if (gameSession != null)
-            {
-                DestroyImmediate(gameSession.gameObject);
-            }
+            GameSession gameSession = GameUtils.GetGameSession() ?? StartEmptySession(-1);
+
             ServerGameSetup.Mode = GameMode.Campaign;
             ServerMessengerPublicizer.LoadLevel(sceneName, GameState.LoadKitchen, true, GameState.RunKitchen);
         }
 
-        public static void LoadLevelClientPatch(LevelSetInfoSO levelSetInfo, string sceneName)
+        public static void LoadLevelClientPatch(string sceneName)
         {
-            GameSession gameSession = StartEmptySession();
-            typeof(GameProgress)
-                .GetField("m_sceneDirectory", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(gameSession.Progress, SetupSceneDirectoryData(levelSetInfo));
-            typeof(GameProgress)
-                .GetMethod("Awake", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(gameSession.Progress, null);
-            gameSession.Progress.SetNGPlusDialogShown(gameSession.Progress.SaveableData);
-            foreach (var level in gameSession.Progress.SaveableData.Levels)
-            {
-                level.NGPEnabled = true;
-            }
-            gameSession.Progress.LoadFromNetwork(gameSession.Progress.SaveableData);
+            GameSession gameSession = GameUtils.GetGameSession() ?? StartEmptySession(-1);
+            DIYLevelSaveManager.LoadData();
+            var _data = gameSession.Progress.SaveableData;
+            LevelInfoSO[] levelInfos = GetAllLevelInfos();
+            int index1 = _data.Levels.FindIndex_Predicate(x => levelInfos[x.LevelId].sceneName == sceneName);
+            _data.LastLevelEntered = (index1 == -1) ? -1 : _data.Levels[index1].LevelId;
+            gameSession.Progress.LoadFromNetwork(_data);
 
             int playerCount = ClientUserSystem.m_Users.Count;
             int levelID = gameSession.Progress.GetSceneDirectory().Scenes.FindIndex_Predicate(x => x.GetSceneVarient(playerCount).SceneName == sceneName);
@@ -130,13 +153,13 @@ namespace OC2DIYLevel
             }
         }
 
-        public static void LoadLevelServer(LevelSetInfoSO levelSet, LevelInfoSO level, int playerCount)
-        {
-            //string levelFullName = string.Format("DIYLevel/{0}/{1}", levelSet.levelSetName, level.sceneName);
-            LoadLevelServer(level.sceneName);
-        }
+        //public static void LoadLevelServer(LevelSetInfoSO levelSet, LevelInfoSO level, int playerCount)
+        //{
+        //    //string levelFullName = string.Format("DIYLevel/{0}/{1}", levelSet.levelSetName, level.sceneName);
+        //    LoadLevelServer(level.sceneName);
+        //}
 
-        private static GameSession StartEmptySession()
+        public static GameSession StartEmptySession(int slot)
         {
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession != null)
@@ -145,7 +168,23 @@ namespace OC2DIYLevel
             }
             GameObject obj = diyLevelGameSessionPrefab.InstantiateOnParent(null, true);
             GameSession gameSession1 = obj.GetComponent<GameSession>();
-            gameSession1.SaveSlot = -1;
+            gameSession1.TypeSettings.Type = GameSession.GameType.Cooperative;
+            gameSession1.SaveSlot = slot;
+            gameSession1.GetType()
+                .GetField("m_DLCId", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .SetValue(gameSession1, diyLevelDLCId);
+            typeof(GameProgress)
+                .GetField("m_sceneDirectory", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .SetValue(gameSession1.Progress, SetupSceneDirectoryData());
+            typeof(GameProgress)
+                .GetMethod("Awake", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(gameSession1.Progress, null);
+
+            gameSession1.Progress.SetNGPlusDialogShown(gameSession1.Progress.SaveableData);
+            foreach (var level in gameSession1.Progress.SaveableData.Levels)
+            {
+                level.NGPEnabled = true;
+            }
             return gameSession1;
         }
     }

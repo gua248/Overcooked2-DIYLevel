@@ -24,7 +24,7 @@ namespace OC2DIYLevel
                 GameSession gameSession1 = GameUtils.GetGameSession();
                 typeof(GameProgress)
                     .GetField("m_sceneDirectory", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                    .SetValue(gameSession1.Progress, LevelConfigSetup.SetupSceneDirectoryData(stub.configTemplateSO, stub.levelInfo));
+                    .SetValue(gameSession1.Progress, LevelConfigSetup.SetupSceneDirectoryData(stub.configTemplateSO, new LevelInfoSO[] { stub.levelInfo }));
                 var sceneDirectoryVarientEntry = gameSession1.Progress.GetSceneDirectory().Scenes[0].GetSceneVarient(4);
                 gameSession1.LevelSettings = new GameSession.GameLevelSettings() { SceneDirectoryVarientEntry = sceneDirectoryVarientEntry };
             }
@@ -53,6 +53,9 @@ namespace OC2DIYLevel
             component.GetType()
                 .GetField("m_inLevelMusic", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(component, LoadAsset<AudioClip>(stub.InLevelMusicSO));
+            component.GetType()
+                .GetField("m_inLevelAmbiences", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .SetValue(component, stub.InLevelAmbiences.Select(x => (GameLoopingAudioTag)x).ToArray());
             component.GetType()
                 .GetField("m_summaryScreenMusic", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(component, LoadAsset<AudioClip>(stub.RoundResultsSO));
@@ -100,6 +103,10 @@ namespace OC2DIYLevel
             component.GetType()
                 .GetField("m_bootstrapConfig", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(component, LevelConfigSetup.SetupConfig(stub.configTemplateSO, stub.levelInfo, 4));
+
+            component = stub.KillPlaneGO.GetComponent<RespawnCollider>();
+            if (stub.OnDeathEffectSO != null)
+                (component as RespawnCollider).m_onDeathEffect = LoadAsset(stub.OnDeathEffectSO);
         }
 
         public static void ResetAllPseudoPrefabs()
@@ -135,6 +142,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabTeleportal>();
                 else if (stub.GetType() == typeof(PseudoPrefabConveyorStub))
                     stub.gameObject.AddComponent<PseudoPrefabConveyor>();
+                else if (stub.GetType() == typeof(PseudoPrefabTerminalStub))
+                    stub.gameObject.AddComponent<PseudoPrefabTerminal>();
             }
             foreach (var stub in pseudoPrefabStubs)
                 stub.GetComponent<PseudoPrefab>().LateSetup();

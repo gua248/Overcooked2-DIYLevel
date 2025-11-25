@@ -1,0 +1,180 @@
+﻿using LevelEditorStub;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using UnityEngine;
+
+
+namespace OC2DIYLevel
+{
+    public static class DIYLevelSaveManager
+    {
+        public static SaveLoadResult LoadData()
+        {
+            GameSession diyLevelGameSession = GameUtils.GetGameSession();
+            SaveManager saveManager = (SaveManager)diyLevelGameSession.GetType()
+                .GetField("m_saveManager", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(diyLevelGameSession);
+            typeof(SaveManagerBase)
+                .GetMethod("ShowLoadIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(saveManager, new object[] { true });
+
+            int _slot = diyLevelGameSession.SaveSlot;
+            var _data = diyLevelGameSession.Progress.SaveableData;
+            string fileAddress = GetFileAddress(_slot);
+            if (!File.Exists(fileAddress))
+            {
+                typeof(SaveManagerBase)
+                    .GetMethod("HideLoadIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(saveManager, null);
+                return SaveLoadResult.NotExist;
+            }
+
+            try
+            {
+                byte[] array = File.ReadAllBytes(fileAddress);
+                string text = Encoding.UTF8.GetString(array);
+                DIYLevelSaveData data = JsonUtility.FromJson<DIYLevelSaveData>(text);
+                LevelData[] levelDatas = data.levelDataJson.Select(x => JsonUtility.FromJson<LevelData>(x)).ToArray();
+                LevelInfoSO[] levelInfos = DIYLevelAssetBundleManager.GetAllLevelInfos();
+
+                for (int i = 0; i < levelDatas.Length; i++)
+                {
+                    int index = _data.Levels.FindIndex_Predicate(x => levelInfos[x.LevelId].sceneName == levelDatas[i].sceneName);
+                    if (index != -1)
+                    {
+                        _data.Levels[index].HighScore = levelDatas[i].highScore;
+                        _data.Levels[index].ScoreStars = levelDatas[i].stars;
+                        _data.Levels[index].Completed = levelDatas[i].stars > 0;
+                    }
+                }
+                int index1 = _data.Levels.FindIndex_Predicate(x => levelInfos[x.LevelId].sceneName == data.lastLevelEntered);
+                _data.LastLevelEntered = (index1 == -1) ? -1 : _data.Levels[index1].LevelId;
+
+                typeof(SaveManagerBase)
+                    .GetMethod("HideLoadIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(saveManager, null);
+                return SaveLoadResult.Exists;
+            }
+            catch (Exception)
+            {
+                typeof(SaveManagerBase)
+                    .GetMethod("HideLoadIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(saveManager, null);
+                return SaveLoadResult.Corrupted;
+            }
+        }
+
+        public static SaveLoadResult SaveFile()
+        {
+            GameSession diyLevelGameSession = GameUtils.GetGameSession();
+            SaveManager saveManager = (SaveManager)diyLevelGameSession.GetType()
+                .GetField("m_saveManager", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(diyLevelGameSession);
+            typeof(SaveManagerBase)
+                .GetMethod("ShowSaveIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(saveManager, new object[] { true });
+
+            var _data = diyLevelGameSession.Progress.SaveableData;
+            var progress = diyLevelGameSession.Progress;
+            int _slot = diyLevelGameSession.SaveSlot;
+
+            LevelInfoSO[] levelInfos = DIYLevelAssetBundleManager.GetAllLevelInfos();
+            FileStream fileStream = null;
+            try
+            {
+                string fileAddress = GetFileAddress(_slot);
+                string path = fileAddress.Substring(0, fileAddress.LastIndexOf('/'));
+                if (!Directory.Exists(path))
+                {
+                    Directory.CreateDirectory(path);
+                }
+                DIYLevelSaveData data = new DIYLevelSaveData();
+                LevelData[] levelDatas = new LevelData[_data.Levels.Length];
+                for (int i = 0; i < _data.Levels.Length; i++)
+                {
+                    int id = _data.Levels[i].LevelId;
+                    LevelSetInfoSO levelSetInfo = DIYLevelAssetBundleManager.levelSetInfos.Find(x => x.Value.levelInfos.Contains(levelInfos[id])).Value;
+                    LevelData levelData = new LevelData
+                    {
+                        sceneName = levelInfos[id].sceneName,
+                        levelName = $"{levelSetInfo.levelSetName}/{levelInfos[id].levelName}",
+                        highScore = _data.Levels[i].HighScore,
+                        stars = _data.Levels[i].ScoreStars,
+                    };
+                    levelDatas[i] = levelData;
+                }
+                
+                if (File.Exists(fileAddress))
+                {
+                    byte[] arrayOld = File.ReadAllBytes(fileAddress);
+                    string textOld = Encoding.UTF8.GetString(arrayOld);
+                    DIYLevelSaveData dataOld = JsonUtility.FromJson<DIYLevelSaveData>(textOld);
+                    LevelData[] levelDatasOld = dataOld.levelDataJson.Select(x => JsonUtility.FromJson<LevelData>(x)).ToArray();
+                    levelDatas = levelDatas
+                        .Concat(levelDatasOld.Where(
+                            levelDataOld => !levelDatas.Contains(x => x.sceneName == levelDataOld.sceneName)))
+                        .OrderBy(x => x.sceneName).ToArray();
+                }
+
+                data.levelDataJson = levelDatas.Select(x => JsonUtility.ToJson(x)).ToArray();
+                data.lastLevelEntered = (_data.LastLevelEntered == -1) ? string.Empty : progress.GetSceneDirectory().Scenes[_data.LastLevelEntered].SceneVarients[0].SceneName;
+                string text = JsonUtility.ToJson(data, true);
+                byte[] array = Encoding.UTF8.GetBytes(text);
+                fileStream = new FileStream(fileAddress, FileMode.OpenOrCreate, FileAccess.Write);
+                fileStream.SetLength((long)array.Length);
+                fileStream.Write(array, 0, array.Length);
+                fileStream.Close();
+            }
+            catch (Exception ex)
+            {
+                if (fileStream != null)
+                {
+                    fileStream.Close();
+                }
+                int num = ex.HResultPublic();
+                if (num == -2147024857 || num == -2147024784)
+                {
+                    typeof(SaveManagerBase)
+                        .GetMethod("HideSaveIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                        .Invoke(saveManager, null);
+                    return SaveLoadResult.NoSpace;
+                }
+                typeof(SaveManagerBase)
+                    .GetMethod("HideSaveIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(saveManager, null);
+                throw ex;
+            }
+
+            typeof(SaveManagerBase)
+                .GetMethod("HideSaveIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(saveManager, null);
+            return SaveLoadResult.Exists;
+        }
+
+        public static string GetFileAddress(int slot)
+        {
+            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            string path = Path.Combine(dir, $"savefiles/DIYLevel_SaveFile_{slot}.save");
+            return path;
+        }
+
+        public class LevelData
+        {
+            public string sceneName;
+            public string levelName;
+            public int highScore;
+            public int stars;
+        }
+
+        public class DIYLevelSaveData
+        {
+            public string version = DIYLevelPlugin.VERSION;
+            public string[] levelDataJson;
+            public string lastLevelEntered;
+        }
+    }
+}

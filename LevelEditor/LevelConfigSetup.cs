@@ -23,6 +23,7 @@ namespace OC2DIYLevel
             configTemplate.m_plateReturnTime = configPerPlayerCount.plateReturnTime;
             configTemplate.m_survivalConfig.m_timeMultiplier = configPerPlayerCount.survivalTimeMultiplier;
             configTemplate.m_objectives = new LevelObjectiveBase[0];
+            configTemplate.m_disableDynamicParenting = config.disableDynamicParenting;
 
             RecipeList recipeList = configTemplate.m_rounds[0].m_recipes;
             recipeList = ScriptableObject.Instantiate(recipeList);
@@ -50,17 +51,7 @@ namespace OC2DIYLevel
             }[playerCount - 1];
         }
 
-        public static SceneDirectoryData SetupSceneDirectoryData(PseudoPrefabSO configTemplateSO, LevelInfoSO config)
-        {
-            return SetupSceneDirectoryData(configTemplateSO, new LevelInfoSO[] { config });
-        }
-
-        public static SceneDirectoryData SetupSceneDirectoryData(PseudoPrefabSO configTemplateSO, LevelSetInfoSO levelSetInfo)
-        {
-            return SetupSceneDirectoryData(configTemplateSO, levelSetInfo.levelInfos);
-        }
-
-        private static SceneDirectoryData SetupSceneDirectoryData(PseudoPrefabSO configTemplateSO, LevelInfoSO[] levelInfos)
+        public static SceneDirectoryData SetupSceneDirectoryData(PseudoPrefabSO configTemplateSO, LevelInfoSO[] levelInfos)
         {
             SceneDirectoryData diyLevelSceneDirectoryData = ScriptableObject.CreateInstance<SceneDirectoryData>();
             diyLevelSceneDirectoryData.name = "DIYLevelSceneDirectory";

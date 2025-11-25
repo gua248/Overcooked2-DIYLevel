@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using Team17.Online.Multiplayer;
 
 
 namespace OC2DIYLevel.Extension
@@ -16,6 +17,13 @@ namespace OC2DIYLevel.Extension
         private static MethodInfo methodInfo_ServerMessenger_LoadLevel_Name = AccessTools.Method(
             "ServerMessenger:LoadLevel",
             new Type[] { typeof(string), typeof(GameState), typeof(bool), typeof(GameState) });
+        private static FieldInfo fieldInfo_ServerMessenger_m_LevelLoadByName = AccessTools.Field(
+            AccessTools.TypeByName("ServerMessenger"), "m_LevelLoadByName");
+        private static FieldInfo fieldInfo_ServerMessenger_m_LocalServer = AccessTools.Field(
+            AccessTools.TypeByName("ServerMessenger"), "m_LocalServer");
+        private static FieldInfo fieldInfo_ServerMessenger_m_deferredLoadLevelState = AccessTools.Field(
+            AccessTools.TypeByName("ServerMessenger"), "m_deferredLoadLevelState");
+        private static Type type_DeferredLoadLevelState = AccessTools.TypeByName("ServerMessenger+DeferredLoadLevelState");
 
         public static void LoadLevel(uint uLevelIndex, uint players, GameState setAtLoadingBegin, GameState waitForHide = GameState.NotSet)
         {
@@ -25,6 +33,28 @@ namespace OC2DIYLevel.Extension
         public static void LoadLevel(string sceneName, GameState setAtLoadingBegin, bool bUseLoadingScreen, GameState waitForHide = GameState.NotSet)
         {
             methodInfo_ServerMessenger_LoadLevel_Name.Invoke(null, new object[] { sceneName, setAtLoadingBegin, bUseLoadingScreen, waitForHide });
+        }
+
+        public static LevelLoadByNameMessage get_m_LevelLoadByName()
+        {
+            return (LevelLoadByNameMessage)fieldInfo_ServerMessenger_m_LevelLoadByName.GetValue(null);
+        }
+
+        public static Server get_m_LocalServer()
+        {
+            return (Server)fieldInfo_ServerMessenger_m_LocalServer.GetValue(null);
+        }
+
+        public static void set_m_deferredLoadLevelState(DeferredLoadLevelState state)
+        {
+            fieldInfo_ServerMessenger_m_deferredLoadLevelState.SetValue(null, Enum.Parse(type_DeferredLoadLevelState, state.ToString()));
+        }
+
+        public enum DeferredLoadLevelState
+        {
+            eInvalid,
+            eLoadByIndex,
+            eLoadByName
         }
     }
 
