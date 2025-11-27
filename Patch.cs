@@ -350,6 +350,27 @@ namespace OC2DIYLevel
             }
             return true;
         }
+
+        // fix: clean plate flashes at (0,?,0) when a clean plate stack spawns it
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(Stack), "RefreshStackTransforms")]
+        private static bool Stack_RefreshStackTransforms_Patch(Stack __instance, ref List<GameObject> _objects)
+        {
+            _objects.RemoveAll((GameObject x) => x == null);
+            float num = 0f;
+            for (int i = 0; i < _objects.Count; i++)
+            {
+                GameObject gameObject = _objects[i];
+                Transform transform = gameObject.transform;
+                if (transform.parent == __instance.GetAttachPoint(gameObject))
+                {
+                    transform.localRotation = Quaternion.identity;
+                    transform.localPosition = new Vector3(0f, num, 0f);
+                }
+                num += __instance.m_heightOffset;
+            }
+            return false;
+        }
     }
 
     public static class ServerMessengerPatch
@@ -370,6 +391,7 @@ namespace OC2DIYLevel
                 waitForHide = GameState.NotSet;
                 return true;
             }
+
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
