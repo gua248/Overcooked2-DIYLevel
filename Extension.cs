@@ -67,4 +67,20 @@ namespace OC2DIYLevel.Extension
             return (bool)methodInfo_Analytics_IsServer.Invoke(null, null);
         }
     }
+
+    public static class ConnectionStatusPublicizer
+    {
+        private static MethodInfo methodInfo_ConnectionStatus_IsHost = AccessTools.Method("ConnectionStatus:IsHost");
+        private static MethodInfo methodInfo_ConnectionStatus_IsInSession = AccessTools.Method("ConnectionStatus:IsInSession");
+
+        public static bool IsHost()
+        {
+            return (bool)methodInfo_ConnectionStatus_IsHost.Invoke(null, null);
+        }
+
+        public static bool IsInSession()
+        {
+            return (bool)methodInfo_ConnectionStatus_IsInSession.Invoke(null, null);
+        }
+    }
 }

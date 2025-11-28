@@ -9,7 +9,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Xml.Linq;
 using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
@@ -19,6 +18,76 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerFlowControllerBase), "UpdateSynchronising")]
+        private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            GameState state = (GameState)typeof(ServerFlowControllerBase)
+                .GetField("m_State", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(__instance);
+            if (state == GameState.RunLevelOutro)
+            {
+                if (UserSystemUtils.AreAllUsersInGameState(ServerUserSystem.m_Users, GameState.RanLevelOutro))
+                {
+                    object[] parameters = new object[] { null, null, null };
+                    string nextScene = (string)typeof(ServerFlowControllerBase)
+                        .GetMethod("GetNextScene", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                        .Invoke(__instance, parameters);
+                    if (nextScene == "StartScreen")
+                    {
+                        typeof(ServerFlowControllerBase)
+                            .GetField("m_State", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                            .SetValue(__instance, GameState.RanLevelOutro);
+                        MultiplayerController multiplayerController = GameUtils.RequireManager<MultiplayerController>();
+                        multiplayerController.StopSynchronisation();
+
+                        ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                        if (ConnectionStatusPublicizer.IsInSession())
+                        {
+                            ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                            serverOptions.gameMode = GameMode.OnlineKitchen;
+                            serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                            ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
+                        }
+                        ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(GameUtils), "QuitLevel")]
+        private static bool GameUtils_QuitLevel_Patch()
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            if (ConnectionStatusPublicizer.IsHost())
+            {
+                ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                serverOptions.gameMode = GameMode.OnlineKitchen;
+                serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
+                ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                return false;
+            }
+            else if (!ConnectionStatusPublicizer.IsInSession())
+            {
+                ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                return false;
+            }
+            return true;
+        }
+        
         [HarmonyPrefix]
         [HarmonyPatch(typeof(SaveSlotElement), "ServerLoadCampaign")]
         private static bool SaveSlotElement_ServerLoadCampaign_Patch(SaveSlotElement __instance, GameSession session)
