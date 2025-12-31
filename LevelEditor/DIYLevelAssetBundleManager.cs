@@ -127,6 +127,8 @@ namespace OC2DIYLevel
         public static void LoadLevelServer(string sceneName)
         {
             GameSession gameSession = GameUtils.GetGameSession() ?? StartEmptySession(-1);
+            gameSession.GameModeKind = GameModes.Kind.Campaign;
+            gameSession.CommitGameModeSessionConfig();
 
             ServerGameSetup.Mode = GameMode.Campaign;
             ServerMessengerPublicizer.LoadLevel(sceneName, GameState.LoadKitchen, true, GameState.RunKitchen);
