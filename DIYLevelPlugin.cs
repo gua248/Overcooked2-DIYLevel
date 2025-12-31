@@ -5,13 +5,14 @@ using OC2DIYLevel.Extension;
 using System.Collections;
 using UnityEngine;
 
+
 namespace OC2DIYLevel
 {
     [BepInPlugin("dev.gua.overcooked.diylevel", "Overcooked2 DIYLevel Plugin", VERSION)]
     [BepInProcess("Overcooked2.exe")]
     public class DIYLevelPlugin : BaseUnityPlugin
     {
-        public const string VERSION = "0.3";
+        public const string VERSION = "0.4";
         static DIYLevelPlugin pluginInstance;
         static Harmony patcher;
 
@@ -25,21 +26,21 @@ namespace OC2DIYLevel
                 Log("Patched: " + patched.FullDescription());
         }
 
-        void Update()
-        {
-            if (Input.GetKeyDown(KeyCode.Alpha0))
-            {
-            }
-            else if (Input.GetKeyDown(KeyCode.BackQuote))
-            {
-                ServerGameSetup.Mode = GameMode.OnlineKitchen;
-                ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-            }
-        }
+        //void Update()
+        //{
+        //    if (Input.GetKeyDown(KeyCode.Alpha0))
+        //    {
+        //    }
+        //    else if (Input.GetKeyDown(KeyCode.BackQuote))
+        //    {
+        //        ServerGameSetup.Mode = GameMode.OnlineKitchen;
+        //        ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+        //    }
+        //}
 
-        void OnGUI()
-        {
-        }
+        //void OnGUI()
+        //{
+        //}
 
         public static void Log(string msg) { pluginInstance.Logger.LogInfo(msg); }
     }

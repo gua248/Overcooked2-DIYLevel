@@ -95,6 +95,7 @@
     <Compile Include="LevelEditor\PseudoPrefabConveyor.cs" />
     <Compile Include="LevelEditor\PseudoPrefabAttachingFoodSpawner.cs" />
     <Compile Include="LevelEditor\PseudoPrefabFlamethrower.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabMarker.cs" />
     <Compile Include="LevelEditor\PseudoPrefabMeshWithMaterial.cs" />
     <Compile Include="LevelEditor\PseudoPrefabNPC.cs" />
     <Compile Include="LevelEditor\PseudoPrefabCleanPlateStack.cs" />

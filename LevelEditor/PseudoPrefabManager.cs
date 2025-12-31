@@ -144,6 +144,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabConveyor>();
                 else if (stub.GetType() == typeof(PseudoPrefabTerminalStub))
                     stub.gameObject.AddComponent<PseudoPrefabTerminal>();
+                else if (stub.GetType() == typeof(PseudoPrefabMarkerStub))
+                    stub.gameObject.AddComponent<PseudoPrefabMarker>();
             }
             foreach (var stub in pseudoPrefabStubs)
                 stub.GetComponent<PseudoPrefab>().LateSetup();
