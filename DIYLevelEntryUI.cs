@@ -1,6 +1,7 @@
 ﻿using OC2DIYLevel.Extension;
 using System;
 using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,16 +14,16 @@ namespace OC2DIYLevel
 
         public static Button.ButtonClickedEvent ShowLevelSelectionMenu;
         
-        private static FrontendOptionsMenu gameSettingsMenu = null;
-        private static FrontendOptionsMenu levelSelectionMenu = null;
+        private static FrontendOptionsMenu levelSetSelectionMenu = null;
+        private static FrontendOptionsMenu[] levelSelectionMenus = new FrontendOptionsMenu[0];
         private static DlcSelectButton dlcSelectButton = null;
 
         private static bool Added
         {
             get
             {
-                levelSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
-                return levelSelectionMenu != null;
+                levelSetSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSetSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
+                return levelSetSelectionMenu != null;
             }
         }
 
@@ -31,7 +32,7 @@ namespace OC2DIYLevel
             AddDLCMenuUI();
             if (!Added)
             {
-                AddLevelSelectionUI();
+                AddLevelSetSelectionUI();
                 AddLevelUI();
             }
         }
@@ -50,32 +51,31 @@ namespace OC2DIYLevel
                 .GetValue(dlcSelectButton) as Component).gameObject.SetActive(false);
         }
 
-        private static void AddLevelSelectionUI()
+        private static FrontendOptionsMenu InstantiateMenu(string name, string titleZH, string title)
         {
-            gameSettingsMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/GameOptions").GetComponent<FrontendOptionsMenu>();
-
+            FrontendOptionsMenu gameSettingsMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/GameOptions").GetComponent<FrontendOptionsMenu>();
             GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
             FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
 
-            GameObject levelSelectionMenuObj = GameObject.Instantiate(gameSettingsMenu.gameObject);
-            levelSelectionMenuObj.name = "LevelSelectionMenu";
-            levelSelectionMenuObj.SetActive(false);
-            levelSelectionMenuObj.transform.SetParent(gameSettingsMenu.transform.parent, false);
-            levelSelectionMenuObj.transform.SetSiblingIndex(levelSelectionMenuObj.transform.parent.Find("DLCMenu").GetSiblingIndex() + 1);
+            GameObject menuObj = GameObject.Instantiate(gameSettingsMenu.gameObject);
+            menuObj.name = name;
+            menuObj.SetActive(false);
+            menuObj.transform.SetParent(gameSettingsMenu.transform.parent, false);
+            menuObj.transform.SetSiblingIndex(menuObj.transform.parent.Find("Friends").GetSiblingIndex());
 
-            levelSelectionMenu = levelSelectionMenuObj.GetComponent<FrontendOptionsMenu>();
-            T17Text text = levelSelectionMenu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
+            var menu = menuObj.GetComponent<FrontendOptionsMenu>();
+            T17Text text = menu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
             if (Localization.GetLanguage() == SupportedLanguages.Chinese)
             {
-                text.text = "更多关卡";
-                text.m_LocalizationTag = "\"更多关卡\"";
+                text.text = titleZH;
+                text.m_LocalizationTag = $"\"{titleZH}\"";
             }
             else
             {
-                text.text = "More Levels";
-                text.m_LocalizationTag = "\"More Levels\"";
+                text.text = title;
+                text.m_LocalizationTag = $"\"{title}\"";
             }
-            Transform menuBody = levelSelectionMenu.transform.Find("SettingsBody");
+            Transform menuBody = menu.transform.Find("SettingsBody");
             menuBody.Find("Cancel").gameObject.Destroy();
             menuBody.Find("Confirm").gameObject.Destroy();
             menuBody.Find("ContentConsole").gameObject.Destroy();
@@ -85,25 +85,56 @@ namespace OC2DIYLevel
                 content.GetChild(i).gameObject.Destroy();
             RectTransform rect = menuBody.Find("ContentPC").GetComponent<RectTransform>();
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, 0);
-            levelSelectionMenu.DoSingleTimeInitialize();
-            levelSelectionMenu.Hide(true, false);
-            levelSelectionMenu.GetType()
+            menu.DoSingleTimeInitialize();
+            menu.Hide(true, false);
+            menu.GetType()
                 .GetField("m_ConsoleTopSelectable", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(levelSelectionMenu, null);
-            levelSelectionMenu.GetType()
+                .SetValue(menu, null);
+            menu.GetType()
                 .GetField("m_SyncOptions", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(levelSelectionMenu, new ISyncUIWithOption[0]);
-            levelSelectionMenu.GetType()
+                .SetValue(menu, new ISyncUIWithOption[0]);
+            menu.GetType()
                 .GetField("m_VersionString", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(levelSelectionMenu, null);
-            levelSelectionMenu.OnShow = (BaseMenuBehaviour.BaseMenuBehaviourEvent)Delegate.CreateDelegate(
+                .SetValue(menu, null);
+            menu.OnShow = (BaseMenuBehaviour.BaseMenuBehaviourEvent)Delegate.CreateDelegate(
                 typeof(BaseMenuBehaviour.BaseMenuBehaviourEvent),
                 frontendRootMenu,
                 frontendRootMenu.GetType().GetMethod("OnMenuShow", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic));
-            levelSelectionMenu.OnHide = (BaseMenuBehaviour.BaseMenuBehaviourEvent)Delegate.CreateDelegate(
+            menu.OnHide = (BaseMenuBehaviour.BaseMenuBehaviourEvent)Delegate.CreateDelegate(
                 typeof(BaseMenuBehaviour.BaseMenuBehaviourEvent),
                 frontendRootMenu,
                 frontendRootMenu.GetType().GetMethod("OnMenuHide", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic));
+            return menu;
+        }
+
+        private static T17Button InstantiateButton(FrontendOptionsMenu parent, string name, string titleZH, string title)
+        {
+            FrontendOptionsMenu gameSettingsMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/GameOptions").GetComponent<FrontendOptionsMenu>();
+            GameObject template = gameSettingsMenu.transform.Find("SettingsBody/ContentPC/Viewport/Content/ScreenAdjuster").gameObject;
+            GameObject buttonObj = GameObject.Instantiate(template);
+            buttonObj.name = name;
+            buttonObj.transform.SetParent(parent.transform.Find("SettingsBody/ContentPC/Viewport/Content"), false);
+            T17Text text1 = buttonObj.transform.Find("Title").GetComponent<T17Text>();
+            if (Localization.GetLanguage() == SupportedLanguages.Chinese)
+            {
+                text1.text = titleZH;
+                text1.m_LocalizationTag = $"\"{titleZH}\"";
+            }
+            else
+            {
+                text1.text = title;
+                text1.m_LocalizationTag = $"\"{title}\"";
+            }
+            T17Button button = buttonObj.GetComponent<T17Button>();
+            return button;
+        }
+
+        private static void AddLevelSetSelectionUI()
+        {
+            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
+            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
+
+            levelSetSelectionMenu = InstantiateMenu("LevelSetSelectionMenu", "更多关卡", "More Levels");
 
             ShowLevelSelectionMenu = new Button.ButtonClickedEvent();
             ShowLevelSelectionMenu.AddListener(delegate ()
@@ -111,42 +142,45 @@ namespace OC2DIYLevel
                 GamepadUser user = (GamepadUser)frontendRootMenu.GetType()
                     .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                     .GetValue(frontendRootMenu);
-                levelSelectionMenu.Show(user, frontendRootMenu, root, false);
+                levelSetSelectionMenu.Show(user, frontendRootMenu, root, false);
             });
         }
 
         private static void AddLevelUI()
         {
-            if (levelSelectionMenu == null) return;
+            if (levelSetSelectionMenu == null) return;
+            FrontendOptionsMenu gameSettingsMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/GameOptions").GetComponent<FrontendOptionsMenu>();
             GameObject template = gameSettingsMenu.transform.Find("SettingsBody/ContentPC/Viewport/Content/ScreenAdjuster").gameObject;
+            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
+            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
 
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
+            levelSelectionMenus = new FrontendOptionsMenu[DIYLevelAssetBundleManager.levelSetInfos.Count];
+            for (int i = 0; i < DIYLevelAssetBundleManager.levelSetInfos.Count; i++)
             {
-                var levelSet = kv.Value;
+                var levelSet = DIYLevelAssetBundleManager.levelSetInfos[i].Value;
+                levelSelectionMenus[i] = InstantiateMenu($"LevelSelectionMenu_{levelSet.levelSetName}", levelSet.levelSetNameZH, levelSet.levelSetName);
+                T17Button button = InstantiateButton(levelSetSelectionMenu, $"LevelSet_{levelSet.levelSetName}", levelSet.levelSetNameZH, levelSet.levelSetName);
+                Button.ButtonClickedEvent buttonClickedEvent = new Button.ButtonClickedEvent();
+                int j = i;
+                buttonClickedEvent.AddListener(delegate ()
+                {
+                    GamepadUser user = (GamepadUser)frontendRootMenu.GetType()
+                    .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .GetValue(frontendRootMenu);
+                    levelSelectionMenus[j].Show(user, levelSetSelectionMenu, root, false);
+                });
+                button.onClick = buttonClickedEvent;
+
                 foreach (var level in levelSet.levelInfos)
                 {
-                    GameObject levelObj = GameObject.Instantiate(template);
-                    levelObj.name = $"Level_{levelSet.levelSetName}_{level.levelName}";
-                    levelObj.transform.SetParent(levelSelectionMenu.transform.Find("SettingsBody/ContentPC/Viewport/Content"), false);
-                    T17Text text = levelObj.transform.Find("Title").GetComponent<T17Text>();
-                    if (Localization.GetLanguage() == SupportedLanguages.Chinese)
-                    {
-                        text.text = $"{levelSet.levelSetNameZH} - {level.levelNameZH}";
-                        text.m_LocalizationTag = $"\"{levelSet.levelSetNameZH} - {level.levelNameZH}\"";
-                    }
-                    else
-                    {
-                        text.text = $"{levelSet.levelSetName} - {level.levelName}";
-                        text.m_LocalizationTag = $"\"{levelSet.levelSetName} - {level.levelName}\"";
-                    }
-                    T17Button button = levelObj.GetComponent<T17Button>();
-                    Button.ButtonClickedEvent buttonClickedEvent = new Button.ButtonClickedEvent();
-                    buttonClickedEvent.AddListener(delegate ()
+                    T17Button levelButton = InstantiateButton(levelSelectionMenus[i], $"Level_{levelSet.levelSetName}_{level.levelName}", level.levelNameZH, level.levelName);
+                    Button.ButtonClickedEvent buttonClickedEvent1 = new Button.ButtonClickedEvent();
+                    buttonClickedEvent1.AddListener(delegate ()
                     {
                         if (AnalyticsPublicizer.IsServer())
                             OnLevelSelected(level.sceneName);
                     });
-                    button.onClick = buttonClickedEvent;
+                    levelButton.onClick = buttonClickedEvent1;
                 }
             }
         }

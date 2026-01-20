@@ -12,7 +12,7 @@ namespace OC2DIYLevel
     [BepInProcess("Overcooked2.exe")]
     public class DIYLevelPlugin : BaseUnityPlugin
     {
-        public const string VERSION = "0.4";
+        public const string VERSION = "0.5";
         static DIYLevelPlugin pluginInstance;
         static Harmony patcher;
 

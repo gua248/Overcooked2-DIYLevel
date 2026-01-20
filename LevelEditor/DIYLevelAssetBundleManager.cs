@@ -5,8 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Xml.Linq;
 using Team17.Online;
 using UnityEngine;
 
@@ -102,7 +100,7 @@ namespace OC2DIYLevel
                     Localization.GetLanguage() == SupportedLanguages.Chinese ?
                     "\"游玩来自玩家社区的更多关卡！\"" :
                     "\"Enjoy extra levels from the community!\"";
-                diyDLCFrontendData.m_PreviewImage = DIYLevelAssetBundleManager.GetCover();
+                diyDLCFrontendData.m_PreviewImage = GetCover();
                 //dlcFrontendData.m_PopupImage = null;
                 //dlcFrontendData.m_PopupOrder = 0;
                 diyDLCFrontendData.m_DLCID = diyLevelDLCId;

@@ -18,6 +18,20 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(CookableContainer), "AllowItemPlacement")]
+        private static void CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
+        {
+            if (!_iCookingHandler.IsBurning() && __instance.m_approvedContentsList != null)
+            {
+                IOrderDefinition orderDefinition = _object.RequestInterface<IOrderDefinition>();
+                if (orderDefinition != null && __instance.m_approvedContentsList.GetPrefabForNode(orderDefinition.GetOrderComposition()) != null)
+                {
+                    __result = true;
+                }
+            }
+        }
+
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerFlowControllerBase), "UpdateSynchronising")]
         private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance)

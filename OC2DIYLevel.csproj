@@ -106,7 +106,7 @@
     <Compile Include="LevelEditor\LevelConfigSetup.cs" />
     <Compile Include="LevelEditor\PseudoPrefab.cs" />
     <Compile Include="LevelEditor\PseudoPrefabDispenser.cs" />
-    <Compile Include="LevelEditor\PseudoPrefabIngredientContainer.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabCookingUtensil.cs" />
     <Compile Include="LevelEditor\PseudoPrefabManager.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPlateReturn.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPlayer.cs" />
@@ -114,6 +114,7 @@
     <Compile Include="LevelEditor\PseudoPrefabTeleportal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTerminal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
+    <Compile Include="LevelEditor\RecipeHelper.cs" />
     <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

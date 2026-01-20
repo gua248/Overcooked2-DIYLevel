@@ -118,8 +118,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefab>();
                 else if (stub.GetType() == typeof(PseudoPrefabDispenserStub))
                     stub.gameObject.AddComponent<PseudoPrefabDispenser>();
-                else if (stub.GetType() == typeof(PseudoPrefabIngredientContainerStub))
-                    stub.gameObject.AddComponent<PseudoPrefabIngredientContainer>();
+                else if (stub.GetType() == typeof(PseudoPrefabCookingUtensilStub))
+                    stub.gameObject.AddComponent<PseudoPrefabCookingUtensil>();
                 else if (stub.GetType() == typeof(PseudoPrefabPlateReturnStub))
                     stub.gameObject.AddComponent<PseudoPrefabPlateReturn>();
                 else if (stub.GetType() == typeof(PseudoPrefabPlayerStub))
@@ -174,6 +174,13 @@ namespace OC2DIYLevel
         {
             AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
             return bundle.LoadAsset<T>(pseudoPrefabSO.assetPath);
+        }
+
+        public static Sprite LoadSpriteAsset(PseudoPrefabSO pseudoPrefabSO)
+        {
+            AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
+            var sprite = bundle.LoadAssetWithSubAssets<Sprite>(pseudoPrefabSO.assetPath);
+            return sprite.Length > 0 ? sprite[0] : null;
         }
     }
 }
