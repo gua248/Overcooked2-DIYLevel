@@ -22,7 +22,9 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(CookableContainer), "AllowItemPlacement")]
         private static void CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
         {
-            if (!_iCookingHandler.IsBurning() && __instance.m_approvedContentsList != null)
+            if (_object.GetComponent<IngredientPropertiesComponent>() != null && 
+                !_iCookingHandler.IsBurning() && 
+                __instance.m_approvedContentsList != null)
             {
                 IOrderDefinition orderDefinition = _object.RequestInterface<IOrderDefinition>();
                 if (orderDefinition != null && __instance.m_approvedContentsList.GetPrefabForNode(orderDefinition.GetOrderComposition()) != null)
