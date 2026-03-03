@@ -19,6 +19,29 @@ namespace OC2DIYLevel
     public static class Patch
     {
         [HarmonyPostfix]
+        [HarmonyPatch(typeof(ClientSynchroniserBase), "ApplyServerEvent")]
+        private static void ClientTriggerZone_Patch(ClientSynchroniserBase __instance, Serialisable serialisable)
+        {
+            if (__instance.GetType() == typeof(ClientTriggerZone))
+            {
+                var message = (TriggerZoneMessage)serialisable;
+                typeof(ClientTriggerZone)
+                    .GetField("m_occupied", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .SetValue(__instance, message.m_occupied);
+            }
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerTriggerZone), "OnTriggerEnter")]
+        [HarmonyPatch(typeof(ServerTriggerZone), "OnTriggerExit")]
+        private static void ServerTriggerZone_Patch(ServerTriggerZone __instance)
+        {
+            typeof(ServerTriggerZone)
+                .GetMethod("SyncOccupied", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(__instance, null);
+        }
+
+        [HarmonyPostfix]
         [HarmonyPatch(typeof(CookableContainer), "AllowItemPlacement")]
         private static void CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
         {

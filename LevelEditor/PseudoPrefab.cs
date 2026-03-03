@@ -14,15 +14,15 @@ namespace OC2DIYLevel
         protected PseudoPrefabStub stub;
 
         public GameObject childGameObject;
-
+        
         private void Awake()
         {
+            stub = GetComponent<PseudoPrefabStub>();
             ResetChild();
         }
 
         public void ResetChild()
         {
-            stub = GetComponent<PseudoPrefabStub>();
             ClearChild();
 
             GameObject prefab = PseudoPrefabManager.LoadAsset(stub.pseudoPrefabSO);
@@ -205,6 +205,89 @@ namespace OC2DIYLevel
             {
                 childGameObject.AddComponent<AnimatorAudioComponent>();
             }
+
+            else if (stub.pseudoPrefabSO.prefabName == "p_dlc5_camp_fire_02")
+            {
+                childGameObject.transform.Find("pfx/Light").gameObject.SetActive(false);
+                ParticleSystem ps = childGameObject.transform.Find("pfx/glow (1)").GetComponent<ParticleSystem>();
+                ParticleSystem.MainModule main = ps.main;
+                main.startSize = 1.6f;
+            }
+
+            else if (
+                stub.pseudoPrefabSO.prefabName.StartsWith("snowmound_") ||
+                stub.pseudoPrefabSO.prefabName.StartsWith("snow_") ||
+                stub.pseudoPrefabSO.prefabName == "snowballpile_01")
+            {
+                Renderer renderer = childGameObject.GetComponent<Renderer>();
+                if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                {
+                    Material material = new Material(renderer.sharedMaterial);
+                    material.SetColor("_Colour", new Color32(204, 204, 204, 255));
+                    PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                }
+                renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+            }
+
+            else if (gameObject.name.StartsWith("noripple_m_dlc3_icecliff_"))
+            {
+                childGameObject.transform.Find("ripple").gameObject.SetActive(false);
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName.StartsWith("p_dlc09_box_lid_") || stub.pseudoPrefabSO.prefabName == "p_dlc09_wallbit_01")
+            {
+                Renderer[] renderers = childGameObject.RequestComponentsRecursive<Renderer>();
+                foreach (Renderer renderer in renderers)
+                {
+                    if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                    {
+                        Material material = new Material(renderer.sharedMaterial);
+                        material.SetColor("_SnowColour", new Color32(179, 179, 179, 255));
+                        PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                    }
+                    renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                }
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName == "NPC_Penguin")
+            {
+                Material material = gameObject.GetComponent<Renderer>().sharedMaterial;
+                childGameObject.transform.Find("Penguin1:RoadKillOut").GetComponent<Renderer>().sharedMaterial = material;
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName == "DogSled" || stub.pseudoPrefabSO.prefabName == "DogSled_Luggage")
+            {
+                Material material = gameObject.GetComponent<Renderer>().sharedMaterial;
+                childGameObject.GetComponent<Renderer>().sharedMaterial = material;
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName.StartsWith("p_dlc09_tent_"))
+            {
+                childGameObject.transform.Find("glow").gameObject.SetActive(false);
+                childGameObject.transform.Find("Point light").gameObject.SetActive(false);
+                Renderer renderer = childGameObject.transform.Find(stub.pseudoPrefabSO.prefabName.Replace("p_dlc09", "m_dlc5")).GetComponent<Renderer>();
+                if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                {
+                    Material material = new Material(renderer.sharedMaterial);
+                    material.SetColor("_SnowColour", new Color32(179, 179, 179, 255));
+                    PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                }
+                renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName.StartsWith("Space_Door_Airlock"))
+            {
+                childGameObject.AddComponent<AnimatorAudioComponent>();
+                Animator animator = childGameObject.GetComponent<Animator>();
+                foreach (var trigger in gameObject.GetComponents<TriggerOnAnimator>())
+                    trigger.m_targetAnimator = animator;
+                foreach (var trigger in gameObject.GetComponents<TriggerAnimatorSetVariable>())
+                    trigger.m_targetAnimator = animator;
+                if (gameObject.name.StartsWith("Space_Door_Airlock_Open"))
+                    animator.SetTrigger("Open");
+                if (gameObject.name.StartsWith("Space_Door_Airlock_Bool_Open"))
+                    animator.SetBool("IsOpen", true);
+            }
         }
 
         public void ClearChild()
@@ -215,6 +298,24 @@ namespace OC2DIYLevel
             if (childGameObject != null)
                 DestroyImmediate(childGameObject);
             childGameObject = null;
+
+            HandleSpecificPrefabsClear();
+        }
+
+        private void HandleSpecificPrefabsClear()
+        {
+            if (false) { }
+            else if (stub.pseudoPrefabSO.prefabName == "Space_Door_Airlock")
+            {
+                foreach (var trigger in gameObject.GetComponents<TriggerOnAnimator>())
+                {
+                    trigger.m_targetAnimator = null;
+                }
+                foreach (var trigger in gameObject.GetComponents<TriggerAnimatorSetVariable>())
+                {
+                    trigger.m_targetAnimator = null;
+                }
+            }
         }
 
         public virtual void Setup()

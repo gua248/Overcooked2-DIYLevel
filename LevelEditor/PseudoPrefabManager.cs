@@ -13,6 +13,8 @@ namespace OC2DIYLevel
 {
     public static class PseudoPrefabManager
     {
+        public static Dictionary<string, Material> editedMaterials = new Dictionary<string, Material>();
+
         public static void Awake(PseudoPrefabManagerStub stub)
         {
             SetAssetRef(stub);
@@ -28,6 +30,8 @@ namespace OC2DIYLevel
                 var sceneDirectoryVarientEntry = gameSession1.Progress.GetSceneDirectory().Scenes[0].GetSceneVarient(4);
                 gameSession1.LevelSettings = new GameSession.GameLevelSettings() { SceneDirectoryVarientEntry = sceneDirectoryVarientEntry };
             }
+
+            editedMaterials.Clear();
 
             ResetAllPseudoPrefabs();
         }
@@ -111,8 +115,8 @@ namespace OC2DIYLevel
 
         public static void ResetAllPseudoPrefabs()
         {
-            PseudoPrefabStub[] pseudoPrefabStubs = GameObject.FindObjectsOfType<PseudoPrefabStub>();
-            foreach (var stub in pseudoPrefabStubs)
+            Stub[] stubs = GameObject.FindObjectsOfType<Stub>();
+            foreach (var stub in stubs)
             {
                 if (stub.GetType() == typeof(PseudoPrefabStub))
                     stub.gameObject.AddComponent<PseudoPrefab>();
@@ -146,9 +150,22 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabTerminal>();
                 else if (stub.GetType() == typeof(PseudoPrefabMarkerStub))
                     stub.gameObject.AddComponent<PseudoPrefabMarker>();
+                else if (stub.GetType() == typeof(PseudoPrefabSwitchStub))
+                    stub.gameObject.AddComponent<PseudoPrefabSwitch>();
+                else if (stub.GetType() == typeof(PseudoPrefabPressureSwitchStub))
+                    stub.gameObject.AddComponent<PseudoPrefabPressureSwitch>();
+
+                else if (stub.GetType() == typeof(FloatingObjectShakeStub))
+                    stub.gameObject.AddComponent<FloatingObjectShake>();
+                else if (stub.GetType() == typeof(PseudoParticleSystemStub))
+                    stub.gameObject.AddComponent<PseudoParticleSystem>();
             }
-            foreach (var stub in pseudoPrefabStubs)
-                stub.GetComponent<PseudoPrefab>().LateSetup();
+
+            foreach (var stub in stubs)
+            {
+                if (stub is PseudoPrefabStub)
+                    stub.GetComponent<PseudoPrefab>().LateSetup();
+            }
         }
 
         public static void SetupAfterStartSynchronisingAllPseudoPrefabs()
@@ -176,11 +193,18 @@ namespace OC2DIYLevel
             return bundle.LoadAsset<T>(pseudoPrefabSO.assetPath);
         }
 
-        public static Sprite LoadSpriteAsset(PseudoPrefabSO pseudoPrefabSO)
+        public static Sprite LoadSpriteSubAsset(PseudoPrefabSO pseudoPrefabSO)
         {
             AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
             var sprite = bundle.LoadAssetWithSubAssets<Sprite>(pseudoPrefabSO.assetPath);
             return sprite.Length > 0 ? sprite[0] : null;
+        }
+
+        public static Mesh LoadMeshSubAsset(PseudoPrefabSO pseudoPrefabSO)
+        {
+            AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
+            var mesh = bundle.LoadAssetWithSubAssets<Mesh>(pseudoPrefabSO.assetPath);
+            return mesh.Length > 0 ? mesh[0] : null;
         }
     }
 }
