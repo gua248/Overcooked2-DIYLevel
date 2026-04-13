@@ -14,9 +14,11 @@ namespace OC2DIYLevel
     public static class PseudoPrefabManager
     {
         public static Dictionary<string, Material> editedMaterials = new Dictionary<string, Material>();
+        public static PseudoPrefabManagerStub stub;
 
         public static void Awake(PseudoPrefabManagerStub stub)
         {
+            PseudoPrefabManager.stub = stub;
             SetAssetRef(stub);
 
             GameSession gameSession = GameUtils.GetGameSession();
@@ -159,12 +161,16 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<FloatingObjectShake>();
                 else if (stub.GetType() == typeof(PseudoParticleSystemStub))
                     stub.gameObject.AddComponent<PseudoParticleSystem>();
+                else if (stub.GetType() == typeof(FollowPseudoPlayerStub))
+                    stub.gameObject.AddComponent<FollowPseudoPlayer>();
             }
 
             foreach (var stub in stubs)
             {
                 if (stub is PseudoPrefabStub)
                     stub.GetComponent<PseudoPrefab>().LateSetup();
+                else if (stub is FollowPseudoPlayerStub)
+                    stub.GetComponent<FollowPseudoPlayer>().LateSetup();
             }
         }
 

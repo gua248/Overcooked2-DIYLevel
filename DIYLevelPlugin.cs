@@ -12,7 +12,7 @@ namespace OC2DIYLevel
     [BepInProcess("Overcooked2.exe")]
     public class DIYLevelPlugin : BaseUnityPlugin
     {
-        public const string VERSION = "0.6";
+        public const string VERSION = "0.7";
         static DIYLevelPlugin pluginInstance;
         static Harmony patcher;
 
@@ -24,6 +24,8 @@ namespace OC2DIYLevel
             ServerMessengerPatch.Patch(patcher);
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
+
+            RuntimePrefabManager.Init();
         }
 
         //void Update()

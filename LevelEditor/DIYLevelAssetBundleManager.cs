@@ -166,6 +166,8 @@ namespace OC2DIYLevel
             {
                 DestroyImmediate(gameSession.gameObject);
             }
+            RuntimePrefabManager.ClearAllRuntimePrefabs();
+
             GameObject obj = diyLevelGameSessionPrefab.InstantiateOnParent(null, true);
             GameSession gameSession1 = obj.GetComponent<GameSession>();
             gameSession1.TypeSettings.Type = GameSession.GameType.Cooperative;

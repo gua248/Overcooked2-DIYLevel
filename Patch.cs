@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
@@ -18,6 +19,45 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ClientAttachedOrderCosmeticDecisions), "OnOrderCompositionChanged")]
+        private static IEnumerable<CodeInstruction> ClientAttachedOrderCosmeticDecisions_OnOrderCompositionChanged_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            var instructionsToInsert = new List<CodeInstruction>
+            {
+                new CodeInstruction(OpCodes.Ldarg_0), 
+                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(ClientAttachedOrderCosmeticDecisions), "m_container")),
+                new CodeInstruction(OpCodes.Ldc_I4_1), 
+                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), nameof(GameObject.SetActive), new[] { typeof(bool) }))
+            };
+            codes.InsertRange(50, instructionsToInsert);
+            return codes;
+        }
+
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ClientPreparationContainer), "StartSynchronising")]
+        private static IEnumerable<CodeInstruction> ClientPreparationContainer_StartSynchronising_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            var instructionsToInsert = new List<CodeInstruction>
+            {
+                new CodeInstruction(OpCodes.Ldloc_1),
+                new CodeInstruction(OpCodes.Ldc_I4_1),
+                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), nameof(GameObject.SetActive), new[] { typeof(bool) }))
+            };
+            codes.InsertRange(43, instructionsToInsert);
+            return codes;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(SpawnableEntityCollection), "SpawnEntity")]
+        private static void SpawnableEntityCollection_SpawnEntity_Patch(GameObject __result)
+        {
+            if (__result != null)
+                __result.SetActive(true);
+        }
+
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientSynchroniserBase), "ApplyServerEvent")]
         private static void ClientTriggerZone_Patch(ClientSynchroniserBase __instance, Serialisable serialisable)

@@ -28,7 +28,17 @@ namespace OC2DIYLevel
             GameObject prefab = PseudoPrefabManager.LoadAsset(stub.pseudoPrefabSO);
             childGameObject = Instantiate(prefab, transform.position, transform.rotation, transform);
             childGameObject.name = stub.pseudoPrefabSO.prefabName;
-        
+
+            StaticGridLocation location = childGameObject.GetComponent<StaticGridLocation>();
+            if (location != null &&
+                gameObject.transform.FindParentRecursive("Animated Objects") != null)
+            {
+                var dynamicGridLocation = childGameObject.AddComponent<DynamicGridLocation>();
+                DestroyImmediate(location);
+                dynamicGridLocation.enabled = false;
+                dynamicGridLocation.enabled = true;
+            }
+
             HandleSpecificPrefabs();
 
             Setup();
@@ -140,6 +150,13 @@ namespace OC2DIYLevel
                 Renderer renderer = childGameObject.RequestComponentRecursive<Renderer>();
                 Material[] materials = renderer.sharedMaterials;
                 renderer.sharedMaterials = new Material[] { materials[0], materials[1] };
+                renderer.receiveShadows = true;
+            }
+
+            else if (gameObject.name.StartsWith("sp_cliff"))
+            {
+                Renderer renderer = childGameObject.RequestComponentRecursive<Renderer>();
+                renderer.receiveShadows = true;
             }
 
             else if (stub.pseudoPrefabSO.prefabName == "sp_rock_01")
@@ -287,6 +304,35 @@ namespace OC2DIYLevel
                     animator.SetTrigger("Open");
                 if (gameObject.name.StartsWith("Space_Door_Airlock_Bool_Open"))
                     animator.SetBool("IsOpen", true);
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName.StartsWith("p_dlc07_keep_flagstone_"))
+            {
+                Renderer[] renderers = childGameObject.RequestComponentsRecursive<Renderer>();
+                foreach (Renderer renderer in renderers)
+                {
+                    if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                    {
+                        Material material = new Material(renderer.sharedMaterial);
+                        material.SetColor("_ColourOverlay", new Color32(40, 40, 40, 255));
+                        PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                    }
+                    renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                }
+            }
+            
+            else if (stub.pseudoPrefabSO.prefabName == "countertop_01_chopping_board_gold")
+            {
+                foreach (Transform child in childGameObject.transform)
+                {
+                    if (child.gameObject.name == "PFX_MagicCloud_Levitate")
+                        child.gameObject.SetActive(false);
+                }
+            }
+
+            else if (stub.pseudoPrefabSO.prefabName == "workstation_plate_station_slim_01_no_block")
+            {
+                childGameObject.transform.Find("Block_Back").gameObject.SetActive(false);
             }
         }
 

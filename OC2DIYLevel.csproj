@@ -91,6 +91,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="LevelEditor\FollowPseudoPlayer.cs" />
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabSwitch.cs" />
@@ -119,6 +120,7 @@
     <Compile Include="LevelEditor\PseudoPrefabTerminal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
     <Compile Include="LevelEditor\RecipeHelper.cs" />
+    <Compile Include="LevelEditor\RuntimePrefabManager.cs" />
     <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
