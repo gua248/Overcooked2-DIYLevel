@@ -1,4 +1,5 @@
 ﻿using LevelEditorStub;
+using OC2DIYLevel.CustomArcade;
 using OC2DIYLevel.Extension;
 using System;
 using System.Collections.Generic;
@@ -13,9 +14,6 @@ namespace OC2DIYLevel
 {
     public class DIYLevelAssetBundleManager : MonoBehaviour
     {
-        const string commonBundleName = "common";
-        const string rootLevelFolderName = "levels";
-
         public static DLCFrontendData diyDLCFrontendData;
         public const int diyLevelDLCId = 15;
 
@@ -51,8 +49,9 @@ namespace OC2DIYLevel
             }
             Instance = gameObject.GetComponent<DIYLevelAssetBundleManager>();
 
-            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            string path = Path.Combine(dir, commonBundleName);
+            string rootPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            
+            string path = Path.Combine(rootPath, "common");
             if (!File.Exists(path))
             {
                 DIYLevelPlugin.Log(string.Format("missing file: {0}", path));
@@ -64,7 +63,14 @@ namespace OC2DIYLevel
             diyLevelGameSessionPrefab = commonBundle.LoadAsset<GameObject>("DIYLevelGameSession");
             configTemplateSO = commonBundle.LoadAsset<PseudoPrefabSO>("LevelConfigTemplateSO");
 
-            path = Path.Combine(dir, rootLevelFolderName);
+            DirectoryInfo rootDir = new DirectoryInfo(rootPath);
+            foreach (var commonBundleFile in rootDir.GetFiles("common*"))
+            {
+                if (commonBundleFile.Name == "common") continue;
+                AssetBundle commonAssetBundle = AssetBundle.LoadFromFile(commonBundleFile.FullName);
+            }
+
+            path = Path.Combine(rootPath, "levels");
             DirectoryInfo rootLevelFolder = new DirectoryInfo(path);
             levelSetInfos = new List<KeyValuePair<string, LevelSetInfoSO>>();
             foreach (DirectoryInfo levelSetFolder in rootLevelFolder.GetDirectories())
@@ -96,10 +102,7 @@ namespace OC2DIYLevel
                 diyDLCFrontendData = ScriptableObject.CreateInstance<DLCFrontendData>();
                 diyDLCFrontendData.name = "DLC_DIYLevel";
                 diyDLCFrontendData.m_NameLocalizationKey = "\"More Levels\"";
-                diyDLCFrontendData.m_DescriptionLocalizationKey =
-                    Localization.GetLanguage() == SupportedLanguages.Chinese ?
-                    "\"游玩来自玩家社区的更多关卡！\"" :
-                    "\"Enjoy extra levels from the community!\"";
+                diyDLCFrontendData.m_DescriptionLocalizationKey = UIUtils.GetLocalizedText("\"Enjoy extra levels from the community!\"", "\"游玩来自玩家社区的更多关卡！\"");
                 diyDLCFrontendData.m_PreviewImage = GetCover();
                 //dlcFrontendData.m_PopupImage = null;
                 //dlcFrontendData.m_PopupOrder = 0;
@@ -124,17 +127,28 @@ namespace OC2DIYLevel
 
         public static void LoadLevelServer(string sceneName)
         {
-            GameSession gameSession = GameUtils.GetGameSession() ?? StartEmptySession(-1);
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null ||
+                gameSession.Progress.GetSceneDirectory().Scenes.FindIndex_Predicate(x => x.SceneVarients[0].SceneName == sceneName) == -1)
+            {
+                gameSession = StartEmptySession(-1);
+            }
             gameSession.GameModeKind = GameModes.Kind.Campaign;
             gameSession.CommitGameModeSessionConfig();
 
-            ServerGameSetup.Mode = GameMode.Campaign;
+            GameMode mode = SteamLobbyManager.isHosting ? GameMode.Party : GameMode.Campaign;
+            ServerGameSetup.Mode = mode;
             ServerMessengerPublicizer.LoadLevel(sceneName, GameState.LoadKitchen, true, GameState.RunKitchen);
         }
 
         public static void LoadLevelClientPatch(string sceneName)
         {
-            GameSession gameSession = GameUtils.GetGameSession() ?? StartEmptySession(-1);
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null ||
+                gameSession.Progress.GetSceneDirectory().Scenes.FindIndex_Predicate(x => x.SceneVarients[0].SceneName == sceneName) == -1)
+            {
+                gameSession = StartEmptySession(-1);
+            }
             DIYLevelSaveManager.LoadData();
             var _data = gameSession.Progress.SaveableData;
             LevelInfoSO[] levelInfos = GetAllLevelInfos();

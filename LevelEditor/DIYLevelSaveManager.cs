@@ -15,6 +15,7 @@ namespace OC2DIYLevel
         public static SaveLoadResult LoadData()
         {
             GameSession diyLevelGameSession = GameUtils.GetGameSession();
+            if (diyLevelGameSession.SaveSlot == -1) return SaveLoadResult.NotSaveable;
             SaveManager saveManager = (SaveManager)diyLevelGameSession.GetType()
                 .GetField("m_saveManager", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(diyLevelGameSession);

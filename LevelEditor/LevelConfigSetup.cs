@@ -32,7 +32,7 @@ namespace OC2DIYLevel
             int takeNum = config.debugRecipeCount == 0 ? config.recipes.Length : config.debugRecipeCount;
             recipeList.m_recipes = config.recipes
                 .Take(takeNum)
-                .Select(x => RecipeHelper.GetRecipe(x, config.useScore2))
+                .Select(x => RecipeHelper.GetRecipe(x))
                 .ToArray();
             configTemplate.m_rounds[0].m_recipes = recipeList;
 
@@ -95,7 +95,7 @@ namespace OC2DIYLevel
             foreach (LevelInfoSO levelInfo in levelInfos)
             {
                 SceneDirectoryData.SceneDirectoryEntry entry = new SceneDirectoryData.SceneDirectoryEntry();
-                entry.Label = string.Format("\"{0}\"", Localization.GetLanguage() == SupportedLanguages.Chinese ? levelInfo.levelNameZH : levelInfo.levelName);
+                entry.Label = string.Format("\"{0}\"", UIUtils.GetLocalizedText(levelInfo.levelName, levelInfo.levelNameZH));
                 entry.LoadScreenOverride = levelInfo.screenshot;
                 entry.AvailableInLobby = false;
                 entry.SceneVarients = new SceneDirectoryData.PerPlayerCountDirectoryEntry[4];

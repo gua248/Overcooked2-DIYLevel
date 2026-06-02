@@ -39,6 +39,10 @@
       <HintPath>lib\Assembly-CSharp.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>lib\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="BepInEx">
       <HintPath>lib\BepInEx.dll</HintPath>
       <Private>False</Private>
@@ -73,6 +77,10 @@
       <HintPath>lib\UnityEngine.CoreModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>lib\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine.JSONSerializeModule">
       <HintPath>lib\UnityEngine.JSONSerializeModule.dll</HintPath>
       <Private>False</Private>
@@ -85,12 +93,21 @@
       <HintPath>lib\UnityEngine.PhysicsModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>lib\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine.UI">
       <HintPath>lib\UnityEngine.UI.dll</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="CustomArcade\CustomArcadeConfig.cs" />
+    <Compile Include="CustomArcade\CustomArcadeEntryUI.cs" />
+    <Compile Include="CustomArcade\Patch.cs" />
+    <Compile Include="CustomArcade\SteamLobbyGUI.cs" />
+    <Compile Include="CustomArcade\SteamLobbyManager.cs" />
     <Compile Include="LevelEditor\FollowPseudoPlayer.cs" />
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
@@ -123,6 +140,7 @@
     <Compile Include="LevelEditor\RuntimePrefabManager.cs" />
     <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="UIUtils.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

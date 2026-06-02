@@ -1,7 +1,7 @@
 ﻿using BepInEx;
 using HarmonyLib;
 using InControl;
-using OC2DIYLevel.Extension;
+using OC2DIYLevel.CustomArcade;
 using System.Collections;
 using UnityEngine;
 
@@ -12,7 +12,7 @@ namespace OC2DIYLevel
     [BepInProcess("Overcooked2.exe")]
     public class DIYLevelPlugin : BaseUnityPlugin
     {
-        public const string VERSION = "0.7";
+        public const string VERSION = "0.8.0";
         static DIYLevelPlugin pluginInstance;
         static Harmony patcher;
 
@@ -22,27 +22,30 @@ namespace OC2DIYLevel
             patcher = new Harmony("dev.gua.overcooked.diylevel");
             patcher.PatchAll(typeof(Patch));
             ServerMessengerPatch.Patch(patcher);
+            patcher.PatchAll(typeof(CustomArcade.Patch));
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
-
-            RuntimePrefabManager.Init();
         }
 
-        //void Update()
-        //{
-        //    if (Input.GetKeyDown(KeyCode.Alpha0))
-        //    {
-        //    }
-        //    else if (Input.GetKeyDown(KeyCode.BackQuote))
-        //    {
-        //        ServerGameSetup.Mode = GameMode.OnlineKitchen;
-        //        ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-        //    }
-        //}
+        void Update()
+        {
+            SteamLobbyGUI.Update();
+        }
 
-        //void OnGUI()
-        //{
-        //}
+        void Start()
+        {
+            SteamLobbyGUI.Start();
+
+            RuntimePrefabManager.Init();
+            UIUtils.Init();
+            SteamLobbyManager.Init();
+            CustomArcadeEntryUI.Init();
+        }
+
+        void OnGUI()
+        {
+            SteamLobbyGUI.OnGUI();
+        }
 
         public static void Log(string msg) { pluginInstance.Logger.LogInfo(msg); }
     }

@@ -1,6 +1,7 @@
 ﻿using AssetBundles;
 using HarmonyLib;
 using LevelEditorStub;
+using OC2DIYLevel.CustomArcade;
 using OC2DIYLevel.Extension;
 using System;
 using System.Collections;
@@ -98,6 +99,30 @@ namespace OC2DIYLevel
         }
 
         [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerCampaignFlowController), "GetNextScene")]
+        private static bool ServerFlowControllerBase_GetNextScene_Patch(ref GameState o_loadState, ref GameState o_loadEndState, ref bool o_useLoadingScreen, ref string __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (!SteamLobbyManager.isHosting) return true;
+
+            o_useLoadingScreen = true;
+            if (ServerGameSetup.Mode == GameMode.Party)
+            {
+                o_loadState = GameState.PartyLobby;
+                o_loadEndState = GameState.NotSet;
+                __result = "Lobbies";
+            }
+            else
+            {
+                o_loadState = GameState.NotSet;
+                o_loadEndState = GameState.NotSet;
+                __result = string.Empty;
+            }
+            return false;
+        }
+
+        private static readonly FieldInfo fieldInfo_ServerFlowControllerBase_m_State = typeof(ServerFlowControllerBase).GetField("m_State", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic);
+        [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerFlowControllerBase), "UpdateSynchronising")]
         private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance)
         {
@@ -105,9 +130,7 @@ namespace OC2DIYLevel
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            GameState state = (GameState)typeof(ServerFlowControllerBase)
-                .GetField("m_State", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(__instance);
+            GameState state = (GameState)fieldInfo_ServerFlowControllerBase_m_State.GetValue(__instance);
             if (state == GameState.RunLevelOutro)
             {
                 if (UserSystemUtils.AreAllUsersInGameState(ServerUserSystem.m_Users, GameState.RanLevelOutro))
@@ -150,13 +173,44 @@ namespace OC2DIYLevel
 
             if (ConnectionStatusPublicizer.IsHost())
             {
-                ServerGameSetup.Mode = GameMode.OnlineKitchen;
-                ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
-                serverOptions.gameMode = GameMode.OnlineKitchen;
-                serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
-                ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
-                ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-                return false;
+                if (!SteamLobbyManager.isHosting)
+                {
+                    ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                    ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                    serverOptions.gameMode = GameMode.OnlineKitchen;
+                    serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                    ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
+                    ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                    return false;
+                }
+                else
+                {
+                    ServerUserSystem.RemoveMatchmadeUsers();
+                    bool flag = false;
+                    for (int i = 0; i < ServerUserSystem.m_Users.Count; i++)
+                    {
+                        if (!ServerUserSystem.m_Users._items[i].IsLocal)
+                        {
+                            flag = true;
+                            break;
+                        }
+                    }
+                    if (flag)
+                    {
+                        ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                        ServerOptions serverOptions3 = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                        serverOptions3.gameMode = GameMode.OnlineKitchen;
+                        serverOptions3.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                        ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions3, null);
+                    }
+                    else
+                    {
+                        NetConnectionState state = NetConnectionState.Offline;
+                        var callback = new GenericVoid<IConnectionModeSwitchStatus>(GameUtils.OnQuitLevelOfflineRequestResult);
+                        ConnectionModeSwitcher.RequestConnectionState(state, null, callback);
+                    }
+                    ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                }
             }
             else if (!ConnectionStatusPublicizer.IsInSession())
             {
