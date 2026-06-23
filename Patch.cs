@@ -20,6 +20,37 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: 1p initial chef may change after a new build
+        // because GameObject.FindGameObjectsWithTag doesn't guarantee the order of the returned array
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(PlayerSwitchingManager), "InitialiseAvatars")]
+        private static IEnumerable<CodeInstruction> PlayerSwitchingManager_InitialiseAvatars_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            MethodInfo targetMethod = AccessTools.Method(typeof(Patch), "FindGameObjectsWithTagPlayerPatch");
+            codes[0] = new CodeInstruction(OpCodes.Nop);
+            codes[1] = new CodeInstruction(OpCodes.Call, targetMethod);
+            return codes;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ClientKitchenLoader), "AssignChefOwnershipFromNetwork")]
+        private static void ClientKitchenLoader_AssignChefOwnershipFromNetwork_Patch()
+        {
+            gameObjectsWithTagPlayer = GameObject.FindGameObjectsWithTag("Player")
+                .OrderBy(x => x.GetComponent<PlayerIDProvider>().GetID()).ToArray();
+        }
+
+        private static GameObject[] gameObjectsWithTagPlayer;
+
+        private static GameObject[] FindGameObjectsWithTagPlayerPatch()
+        {
+            GameObject[] array = GameObject.Find("/PseudoPrefabManager") == null ? 
+                GameObject.FindGameObjectsWithTag("Player") : gameObjectsWithTagPlayer;
+            gameObjectsWithTagPlayer = null;
+            return array;
+        }
+
         [HarmonyTranspiler]
         [HarmonyPatch(typeof(ClientAttachedOrderCosmeticDecisions), "OnOrderCompositionChanged")]
         private static IEnumerable<CodeInstruction> ClientAttachedOrderCosmeticDecisions_OnOrderCompositionChanged_Patch(IEnumerable<CodeInstruction> instructions)
@@ -30,7 +61,7 @@ namespace OC2DIYLevel
                 new CodeInstruction(OpCodes.Ldarg_0), 
                 new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(ClientAttachedOrderCosmeticDecisions), "m_container")),
                 new CodeInstruction(OpCodes.Ldc_I4_1), 
-                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), nameof(GameObject.SetActive), new[] { typeof(bool) }))
+                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), "SetActive", new[] { typeof(bool) }))
             };
             codes.InsertRange(50, instructionsToInsert);
             return codes;
@@ -45,7 +76,7 @@ namespace OC2DIYLevel
             {
                 new CodeInstruction(OpCodes.Ldloc_1),
                 new CodeInstruction(OpCodes.Ldc_I4_1),
-                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), nameof(GameObject.SetActive), new[] { typeof(bool) }))
+                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), "SetActive", new[] { typeof(bool) }))
             };
             codes.InsertRange(43, instructionsToInsert);
             return codes;
