@@ -339,6 +339,7 @@ namespace OC2DIYLevel
 
         public void ClearChild()
         {
+            Cleanup();
             var children = transform.Cast<Transform>().ToList();
             foreach (var child in children)
                 DestroyImmediate(child.gameObject);
@@ -378,6 +379,10 @@ namespace OC2DIYLevel
         }
 
         public virtual void SetupAfterStartSynchronising()
+        {
+        }
+
+        public virtual void Cleanup()
         {
         }
     }

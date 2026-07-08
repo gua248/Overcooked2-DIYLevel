@@ -51,9 +51,9 @@
       <HintPath>lib\BepInEx.Harmony.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="LevelEditorStub">
-      <HintPath>..\..\test\OC2Level\Library\ScriptAssemblies\LevelEditorStub.dll</HintPath>
-      <Private>True</Private>
+    <Reference Include="LevelEditorStub, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\Overcooked2-LevelEditor\Library\ScriptAssemblies\LevelEditorStub.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -110,6 +110,7 @@
     <Compile Include="CustomArcade\SteamLobbyManager.cs" />
     <Compile Include="LevelEditor\FollowPseudoPlayer.cs" />
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabBurner.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabSwitch.cs" />
     <Compile Include="LevelEditor\DIYLevelSaveManager.cs" />
