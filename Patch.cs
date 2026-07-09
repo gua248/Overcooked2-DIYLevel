@@ -20,6 +20,24 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerFireHazardSpawner), "Burn")]
+        private static void ServerFireHazardSpawner_Burn_Patch(ServerFireHazardSpawner __instance)
+        {
+            GridManager gridManager = GameUtils.GetGridManager(__instance.transform);
+            Rigidbody m_Rigidbody = (Rigidbody)__instance.GetType()
+                .GetField("m_Rigidbody", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(__instance);
+            GridIndex gridLocationFromPos = gridManager.GetGridLocationFromPos(m_Rigidbody.position);
+            GameObject gridOccupant = gridManager.GetGridOccupant(gridLocationFromPos);
+
+            if (gridOccupant != null && gridOccupant.RequestComponent<FireHazard>() == null && gridOccupant.RequestComponent<Flammable>() != null)
+            {
+                ServerFlammable serverFlammable = gridOccupant.RequestComponent<ServerFlammable>();
+                serverFlammable.Ignite();
+            }
+        }
+
         // fix: 1p initial chef may change after a new build
         // because GameObject.FindGameObjectsWithTag doesn't guarantee the order of the returned array
         [HarmonyTranspiler]
