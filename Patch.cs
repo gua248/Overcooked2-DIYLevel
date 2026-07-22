@@ -20,6 +20,31 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: wrong type of plate (glass) can be placed in the sink
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(WashingStation), "CanHandlePlacement")]
+        private static void WashingStation_CanHandlePlacement_Patch(WashingStation __instance, ICarrier _carrier, ref bool __result)
+        {
+            GameObject gameObject = _carrier.InspectCarriedItem();
+            DirtyPlateStack dirtyPlateStack = gameObject?.GetComponent<DirtyPlateStack>();
+
+            if (dirtyPlateStack != null)
+            {
+                GameObject m_stackPrefab = __instance.m_dryingStation.m_stackPrefab;
+                if (m_stackPrefab != null)
+                {
+                    GameObject m_platePrefab = m_stackPrefab.GetComponent<CleanPlateStack>().m_platePrefab;
+                    if (m_platePrefab != null)
+                    {
+                        PlatingStepData platingStepData = m_platePrefab.GetComponent<Plate>().m_platingStep;
+                        if (platingStepData != null && platingStepData == dirtyPlateStack.m_plateType)
+                            return; // __result is originally true
+                    }
+                }
+            }
+            __result = false;
+        }
+
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ServerFireHazardSpawner), "Burn")]
         private static void ServerFireHazardSpawner_Burn_Patch(ServerFireHazardSpawner __instance)
