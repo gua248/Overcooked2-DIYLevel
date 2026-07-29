@@ -20,6 +20,108 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // allow multiple cooking station types for one cooking utensil
+        static CookingStationType targetType = CookingStationType.Invalid;
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ClientCookingHandler), "GetRequiredStationType")]
+        [HarmonyPatch(typeof(ServerCookingHandler), "GetRequiredStationType")]
+        private static void CookingHandler_GetRequiredStationType_Patch(Component __instance, ref CookingStationType __result)
+        {
+            if (targetType == CookingStationType.Invalid) return;
+            MultiCookingStationTypes multiCookingStationTypes = __instance.GetComponent<MultiCookingStationTypes>();
+            if (multiCookingStationTypes != null && multiCookingStationTypes.MatchType(targetType))
+            {
+                __result = targetType;
+            }
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ClientFurnaceOvenCosmeticDecisions), "IsOccupantValid")]
+        [HarmonyPatch(typeof(ClientOvenCosmeticDecisions), "IsOccupantValid")]
+        private static void ClientOvenCosmeticDecisions_IsOccupantValid_Patch(Component __instance)
+        {
+            CookingStation cookingStation = __instance.GetComponent<CookingStation>();
+            targetType = cookingStation.m_stationType;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(CookingStation), "CanAddItem")]
+        private static void CookingStation_CanAddItem_Patch(CookingStation __instance)
+        {
+            targetType = __instance.m_stationType;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerCookingStation), "OnItemAdded")]
+        [HarmonyPatch(typeof(ServerCookingStation), "OnItemRemoved")]
+        private static void ServerCookingStation_OnItemAdded_Patch(ServerCookingStation __instance)
+        {
+            targetType = __instance.StationType;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerCookingUtensilRespawnBehaviour), "InvalidStationFilter")]
+        private static void ServerCookingUtensilRespawnBehaviour_InvalidStationFilter_Patch(ServerCookingUtensilRespawnBehaviour __instance, ServerAttachStation _station, ref bool __result)
+        {
+            MixingHandler mixingHandler = __instance.GetComponent<MixingHandler>();
+            CookingHandler cookingHandler = __instance.GetComponent<CookingHandler>();
+            if (mixingHandler == null && cookingHandler != null)
+            {
+                CookingStation cookingStation = _station.gameObject.RequestComponent<CookingStation>();
+                if (cookingStation != null && cookingStation.m_stationType != cookingHandler.m_stationType)
+                {
+                    MultiCookingStationTypes multiCookingStationTypes = __instance.GetComponent<MultiCookingStationTypes>();
+                    if (multiCookingStationTypes != null && multiCookingStationTypes.MatchType(cookingStation.m_stationType))
+                    {
+                        __result = false;
+                    }
+                }
+            }
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ClientToastingForkCosmeticDecisions), "OnSurfacePlacement")]
+        [HarmonyPatch(typeof(ServerToastingForkCosmeticDecisions), "OnSurfacePlacement")]
+        private static void ToastingForkCosmeticDecisions_OnSurfacePlacement_Patch(Component __instance, Component _station)
+        {
+            if (__instance is ClientToastingForkCosmeticDecisions && 
+                (ConnectionStatusPublicizer.IsHost() || !ConnectionStatusPublicizer.IsInSession()))
+            {
+                return;
+            }
+            if (_station != null && _station.gameObject != null)
+            {
+                CookingStation cookingStation = _station.gameObject.RequestComponent<CookingStation>();
+                CookingHandler cookingHandler = __instance.GetComponent<CookingHandler>();
+                MultiCookingStationTypes multiCookingStationTypes = __instance.GetComponent<MultiCookingStationTypes>();
+                if (cookingStation != null &&
+                    cookingStation.m_stationType != cookingHandler.m_stationType && // prevent double execution
+                    multiCookingStationTypes != null && 
+                    multiCookingStationTypes.MatchType(cookingStation.m_stationType))
+                {
+                    ToastingForkCosmeticDecisions m_cosmeticDecisions = (ToastingForkCosmeticDecisions)__instance.GetType()
+                        .GetField("m_cosmeticDecisions", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(__instance);
+                    Dictionary<string, Vector3> m_originalPositions = (Dictionary<string, Vector3>)__instance.GetType()
+                        .GetField("m_originalPositions", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(__instance);
+                    m_cosmeticDecisions.ApplyPositionOffsetToChilden(new Vector3(m_cosmeticDecisions.m_surfaceAttachedOffset, 0f, 0f), ref m_originalPositions);
+                }
+            }
+        }
+
+        [HarmonyFinalizer]
+        [HarmonyPatch(typeof(ClientFurnaceOvenCosmeticDecisions), "IsOccupantValid")]
+        [HarmonyPatch(typeof(ClientOvenCosmeticDecisions), "IsOccupantValid")]
+        [HarmonyPatch(typeof(CookingStation), "CanAddItem")]
+        [HarmonyPatch(typeof(ServerCookingStation), "OnItemAdded")]
+        [HarmonyPatch(typeof(ServerCookingStation), "OnItemRemoved")]
+        private static void MultiCookingStationTypes_Patch_Finalizer()
+        {
+            targetType = CookingStationType.Invalid;
+        }
+
         // fix: wrong type of plate (glass) can be placed in the sink
         [HarmonyPostfix]
         [HarmonyPatch(typeof(WashingStation), "CanHandlePlacement")]

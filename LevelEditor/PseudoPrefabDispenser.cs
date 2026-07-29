@@ -53,6 +53,8 @@ namespace OC2DIYLevel
                     }
                 }
             }
+
+            if (childGameObject.GetComponent<Backpack>() != null) return;
         }
     }
 }
