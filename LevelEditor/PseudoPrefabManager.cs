@@ -15,10 +15,12 @@ namespace OC2DIYLevel
     {
         public static Dictionary<string, Material> editedMaterials = new Dictionary<string, Material>();
         public static PseudoPrefabManagerStub stub;
+        public static bool isInCustomLevel = false;
 
         public static void Awake(PseudoPrefabManagerStub stub)
         {
             PseudoPrefabManager.stub = stub;
+            isInCustomLevel = true;
             SetAssetRef(stub);
 
             GameSession gameSession = GameUtils.GetGameSession();
@@ -36,6 +38,12 @@ namespace OC2DIYLevel
             editedMaterials.Clear();
 
             ResetAllPseudoPrefabs();
+        }
+
+        public static void OnDestroy(PseudoPrefabManagerStub stub)
+        {
+            isInCustomLevel = false;
+            editedMaterials.Clear();
         }
 
         // set all prefab ref in the scene

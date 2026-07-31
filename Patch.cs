@@ -20,6 +20,56 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // allow multiple cooking steps (e.g., pot cooked -> fryingpan)
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(AssembledNodeTransfer), "CanCombineWithContents")]
+        private static bool AssembledNodeTransfer_CanCombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, ref bool __result)
+        {
+            if (_container as MonoBehaviour != null)
+            {
+                if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null) return true;
+                if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>() != null)
+                {
+                    ServerCookableContainer serverCookableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>();
+                    if (_ingredientToAdd is CookedCompositeAssembledNode)
+                    {
+                        CookedCompositeAssembledNode cookedCompositeAssembledNode = _ingredientToAdd as CookedCompositeAssembledNode;
+                        ServerCookingHandler serverCookingHandler = serverCookableContainer.GetCookingHandler();
+                        if (serverCookingHandler != null && cookedCompositeAssembledNode.m_cookingStep.m_uID != serverCookingHandler.AccessCookingType.m_uID)
+                        {
+                            __result = serverCookableContainer.CanTransferPrecookedContents(new AssembledDefinitionNode[1] { _ingredientToAdd }, 0f);
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(AssembledNodeTransfer), "CombineWithContents")]
+        private static bool AssembledNodeTransfer_CombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, bool _dontUpdate)
+        {
+            if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null)
+                return true;
+            if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>() != null)
+            {
+                ServerCookableContainer serverCookableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>();
+                if (_ingredientToAdd is CookedCompositeAssembledNode)
+                {
+                    // patch
+                    CookedCompositeAssembledNode cookedCompositeAssembledNode = _ingredientToAdd as CookedCompositeAssembledNode;
+                    ServerCookingHandler serverCookingHandler = serverCookableContainer.GetCookingHandler();
+                    if (serverCookingHandler != null && cookedCompositeAssembledNode.m_cookingStep.m_uID != serverCookingHandler.AccessCookingType.m_uID)
+                    {
+                        serverCookableContainer.TransferPrecookedContents(new AssembledDefinitionNode[1] { _ingredientToAdd }, 0f);
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
         // allow multiple cooking station types for one cooking utensil
         static CookingStationType targetType = CookingStationType.Invalid;
 
@@ -190,7 +240,7 @@ namespace OC2DIYLevel
 
         private static GameObject[] FindGameObjectsWithTagPlayerPatch()
         {
-            GameObject[] array = GameObject.Find("/PseudoPrefabManager") == null ? 
+            GameObject[] array = !PseudoPrefabManager.isInCustomLevel ? 
                 GameObject.FindGameObjectsWithTag("Player") : gameObjectsWithTagPlayer;
             gameObjectsWithTagPlayer = null;
             return array;
@@ -277,7 +327,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(CookableContainer), "AllowItemPlacement")]
         private static void CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
         {
-            if (_object.GetComponent<IngredientPropertiesComponent>() != null && 
+            if (PseudoPrefabManager.isInCustomLevel &&
                 !_iCookingHandler.IsBurning() && 
                 __instance.m_approvedContentsList != null)
             {
@@ -583,6 +633,13 @@ namespace OC2DIYLevel
         private static void PseudoPrefabManagerStub_Awake_Patch(PseudoPrefabManagerStub __instance)
         {
             PseudoPrefabManager.Awake(__instance);
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(PseudoPrefabManagerStub), "OnDestroy")]
+        private static void PseudoPrefabManagerStub_OnDestroy_Patch(PseudoPrefabManagerStub __instance)
+        {
+            PseudoPrefabManager.OnDestroy(__instance);
         }
 
         private static string diyLevelPath = string.Empty;
