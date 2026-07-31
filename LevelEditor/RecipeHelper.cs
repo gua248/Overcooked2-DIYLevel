@@ -1,4 +1,5 @@
 ﻿using LevelEditorStub;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -360,6 +361,11 @@ namespace OC2DIYLevel
                     customRecipeSO.type = CustomRecipeSO.RecipeType.Composite;
                 }
             }
+        }
+
+        public static bool IsEmpty(this Array array)
+        {
+            return array == null || array.Length == 0;
         }
     }
 }
