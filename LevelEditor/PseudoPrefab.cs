@@ -21,7 +21,7 @@ namespace OC2DIYLevel
             ResetChild();
         }
 
-        public void ResetChild()
+        public virtual void ResetChild()
         {
             ClearChild();
 

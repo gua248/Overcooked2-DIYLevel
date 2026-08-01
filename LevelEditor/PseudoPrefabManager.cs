@@ -166,7 +166,9 @@ namespace OC2DIYLevel
                 else if (stub.GetType() == typeof(PseudoPrefabPressureSwitchStub))
                     stub.gameObject.AddComponent<PseudoPrefabPressureSwitch>();
                 else if (stub.GetType() == typeof(PseudoPrefabBurnerStub))
-                    stub.gameObject.AddComponent <PseudoPrefabBurner>();
+                    stub.gameObject.AddComponent<PseudoPrefabBurner>();
+                else if (stub.GetType() == typeof(PseudoPrefabReplaceMaterialStub))
+                    stub.gameObject.AddComponent<PseudoPrefabReplaceMaterial>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();

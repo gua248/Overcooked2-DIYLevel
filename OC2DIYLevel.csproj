@@ -113,6 +113,7 @@
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
     <Compile Include="LevelEditor\PseudoPrefabBurner.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabReplaceMaterial.cs" />
     <Compile Include="LevelEditor\PseudoPrefabSwitch.cs" />
     <Compile Include="LevelEditor\DIYLevelSaveManager.cs" />
     <Compile Include="LevelEditor\FloatingObjectShake.cs" />
