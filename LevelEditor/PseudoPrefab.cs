@@ -447,6 +447,12 @@ namespace OC2DIYLevel
                         break;
                     }
 
+                case "Barbeque":
+                    {
+                        childGameObject.GetComponent<HeatedStationGUI>().m_Offset = new Vector3(0f, 1f, 0f);
+                        break;
+                    }
+
                 default:
                     break;
             }
