@@ -36,12 +36,13 @@ namespace OC2DIYLevel
                 .ToArray();
             configTemplate.m_rounds[0].m_recipes = recipeList;
 
-            if (recipes.Any(x => x is CustomRecipeSO) ||
-                !config.optionalRecipeMatchListItems.IsEmpty() ||
-                !config.allIngredients.IsEmpty() ||
-                config.excludeStoryRecipeMatchList ||
-                !config.includeRecipeMatchLists.IsEmpty() ||
-                !config.allCookingSteps.IsEmpty())
+            if (true)
+            //if (recipes.Any(x => x is CustomRecipeSO) ||
+            //    !config.allIngredients.IsEmpty() ||
+            //    !config.optionalRecipeMatchListItems.IsEmpty() ||
+            //    config.excludeStoryRecipeMatchList ||
+            //    !config.includeRecipeMatchLists.IsEmpty() ||
+            //    !config.allCookingSteps.IsEmpty())
             {
                 RecipeMatchList theRecipeMatchList = configTemplate.m_recipeMatchingList;
                 RecipeMatchList newRecipeMatchList = ScriptableObject.CreateInstance<RecipeMatchList>();
@@ -61,21 +62,21 @@ namespace OC2DIYLevel
 
                 List<OrderDefinitionNode> newRecipeMatchListItems = new List<OrderDefinitionNode>();
 
-                if (!config.optionalRecipeMatchListItems.IsEmpty())
-                {
-                    newRecipeMatchListItems.AddRange(config.optionalRecipeMatchListItems.Select(x => RecipeHelper.GetOptionalRecipeNode(x)));
-                }
-
                 if (!config.allIngredients.IsEmpty())
                 {
                     newRecipeMatchListItems.AddRange(config.allIngredients.Select(x => RecipeHelper.GetIngredientOrItemOrderNode(x)));
                 }
 
+                if (!config.optionalRecipeMatchListItems.IsEmpty())
+                {
+                    newRecipeMatchListItems.AddRange(config.optionalRecipeMatchListItems.Select(x => RecipeHelper.GetOptionalRecipeNode(x)));
+                }
+
                 newRecipeMatchListItems.AddRange(recipeList.m_recipes.Select(x => x.m_order));
 
-                if (config.recipes.Any(x => x is CustomRecipeSO))
+                if (recipes.Any(x => x is CustomRecipeSO))
                 {
-                    for (int i = 0; i < recipeList.m_recipes.Length; i++)
+                    for (int i = 0; i < recipes.Length; i++)
                     {
                         if (!(config.recipes[i] is CustomRecipeSO)) continue;
                         CustomRecipeSO customRecipeSO = (CustomRecipeSO)config.recipes[i];
