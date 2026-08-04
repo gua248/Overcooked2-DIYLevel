@@ -20,6 +20,33 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix large burgers' collider
+        private static MethodInfo methodInfo_BurgerBunCosmeticDecisions_GetBurgerPrefab = typeof(BurgerBunCosmeticDecisions).GetMethod("GetBurgerPrefab", BindingFlags.Instance | BindingFlags.NonPublic);
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(BurgerBunCosmeticDecisions), "LayoutContents")]
+        private static void BurgerBunCosmeticDecisions_LayoutContents_Patch(BurgerBunCosmeticDecisions __instance, CompositeAssembledNode _composite)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+            float height = 0f;
+            for (int i = 0; i < _composite.m_composition.Length; i++)
+            {
+                GameObject burgerPrefab = (GameObject)methodInfo_BurgerBunCosmeticDecisions_GetBurgerPrefab.Invoke(__instance, new object[] { _composite.m_composition[i] });
+                if (burgerPrefab != null)
+                {
+                    MeshFilter meshFilter = burgerPrefab.RequireComponentRecursive<MeshFilter>();
+                    float y = meshFilter.sharedMesh.bounds.size.y;
+                    height += y * burgerPrefab.transform.localScale.y;
+                }
+            }
+            Transform parent = __instance.transform.parent;
+            if (parent != null && parent.GetComponent<PreparationContainer>() != null && parent.GetComponent<BoxCollider>() != null)
+            {
+                BoxCollider collider = parent.GetComponent<BoxCollider>();
+                collider.size = collider.size.WithY(height + 0.35f);
+                collider.center = collider.center.WithY(height / 2 + 0.175f);
+            }
+        }
+
         // allow multiple cooking steps (e.g., pot cooked -> fryingpan)
         [HarmonyPrefix]
         [HarmonyPatch(typeof(AssembledNodeTransfer), "CanCombineWithContents")]
