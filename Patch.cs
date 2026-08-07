@@ -20,6 +20,19 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix glass has small capacity
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(Plate), "Awake")]
+        private static void Plate_Awake_Patch(Plate __instance)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+            IngredientContainer ingredientContainer = __instance.GetComponent<IngredientContainer>();
+            if (ingredientContainer != null)
+            {
+                ingredientContainer.m_capacity = 100;
+            }
+        }
+
         // fix large burgers' collider
         private static MethodInfo methodInfo_BurgerBunCosmeticDecisions_GetBurgerPrefab = typeof(BurgerBunCosmeticDecisions).GetMethod("GetBurgerPrefab", BindingFlags.Instance | BindingFlags.NonPublic);
         [HarmonyPostfix]
