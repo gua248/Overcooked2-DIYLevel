@@ -52,6 +52,8 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(AssembledNodeTransfer), "CanCombineWithContents")]
         private static bool AssembledNodeTransfer_CanCombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, ref bool __result)
         {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
             if (_container as MonoBehaviour != null)
             {
                 if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null) return true;
@@ -64,8 +66,16 @@ namespace OC2DIYLevel
                         ServerCookingHandler serverCookingHandler = serverCookableContainer.GetCookingHandler();
                         if (serverCookingHandler != null && cookedCompositeAssembledNode.m_cookingStep.m_uID != serverCookingHandler.AccessCookingType.m_uID)
                         {
-                            __result = serverCookableContainer.CanTransferPrecookedContents(new AssembledDefinitionNode[1] { _ingredientToAdd }, 0f);
-                            return false;
+                            if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
+                            {
+                                __result = false;
+                                return false;
+                            }
+                            if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked)
+                            {
+                                __result = serverCookableContainer.CanTransferPrecookedContents(new AssembledDefinitionNode[1] { _ingredientToAdd }, 0f);
+                                return false;
+                            }
                         }
                     }
                 }
@@ -73,10 +83,13 @@ namespace OC2DIYLevel
             return true;
         }
 
+        private static MethodInfo methodInfo_AssembledNodeTransfer_GetRecookFromNode = typeof(AssembledNodeTransfer).GetMethod("GetRecookFromNode", BindingFlags.Static | BindingFlags.NonPublic);
         [HarmonyPrefix]
         [HarmonyPatch(typeof(AssembledNodeTransfer), "CombineWithContents")]
         private static bool AssembledNodeTransfer_CombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, bool _dontUpdate)
         {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
             if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null)
                 return true;
             if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>() != null)
@@ -89,7 +102,19 @@ namespace OC2DIYLevel
                     ServerCookingHandler serverCookingHandler = serverCookableContainer.GetCookingHandler();
                     if (serverCookingHandler != null && cookedCompositeAssembledNode.m_cookingStep.m_uID != serverCookingHandler.AccessCookingType.m_uID)
                     {
-                        serverCookableContainer.TransferPrecookedContents(new AssembledDefinitionNode[1] { _ingredientToAdd }, 0f);
+                        if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
+                            return false;
+                        if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked)
+                        {
+                            serverCookableContainer.TransferPrecookedContents(new AssembledDefinitionNode[1] { _ingredientToAdd }, 0f);
+                            return false;
+                        }
+                        if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Raw)
+                        {
+                            AssembledDefinitionNode[] recookFromNode1 = (AssembledDefinitionNode[])methodInfo_AssembledNodeTransfer_GetRecookFromNode.Invoke(null, new object[] { cookedCompositeAssembledNode, 0f });
+                            serverCookableContainer.TransferPrecookedContents(recookFromNode1, 0f);
+                            return false;
+                        }
                         return false;
                     }
                 }
@@ -350,20 +375,58 @@ namespace OC2DIYLevel
                 .Invoke(__instance, null);
         }
 
-        [HarmonyPostfix]
+        [HarmonyPrefix]
         [HarmonyPatch(typeof(CookableContainer), "AllowItemPlacement")]
-        private static void CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
+        private static bool CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
         {
-            if (PseudoPrefabManager.isInCustomLevel &&
-                !_iCookingHandler.IsBurning() && 
-                __instance.m_approvedContentsList != null)
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            if (__instance.m_approvedContentsList == null || _iCookingHandler.IsBurning())
             {
-                IOrderDefinition orderDefinition = _object.RequestInterface<IOrderDefinition>();
-                if (orderDefinition != null && __instance.m_approvedContentsList.GetPrefabForNode(orderDefinition.GetOrderComposition()) != null)
+                __result = false;
+                return false;
+            }
+            IOrderDefinition orderDefinition = _object.RequestInterface<IOrderDefinition>();
+            if (orderDefinition == null)
+            {
+                __result = false;
+                return false;
+            }
+
+            // different utensil type && cooked -> false
+            AssembledDefinitionNode assembledDefinitionNode = orderDefinition.GetOrderComposition();
+            if (assembledDefinitionNode is CookedCompositeAssembledNode)
+            {
+                CookedCompositeAssembledNode cookedCompositeAssembledNode = assembledDefinitionNode as CookedCompositeAssembledNode;
+                if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
                 {
-                    __result = true;
+                    __result = false;
+                    return false;
+                }
+                if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked &&
+                    cookedCompositeAssembledNode.m_cookingStep.m_uID != _iCookingHandler.AccessCookingType.m_uID)
+                {
+                    __result = __instance.m_approvedContentsList.GetPrefabForNode(cookedCompositeAssembledNode) != null;
+                    return false;
                 }
             }
+            if (assembledDefinitionNode is CompositeAssembledNode)
+            {
+                CompositeAssembledNode compositeAssembledNode = assembledDefinitionNode as CompositeAssembledNode;
+                foreach (AssembledDefinitionNode composition in compositeAssembledNode.m_composition)
+                {
+                    if (__instance.m_approvedContentsList.GetPrefabForNode(composition) == null)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                }
+                __result = true;
+                return false;
+            }
+
+            __result = __instance.m_approvedContentsList.GetPrefabForNode(orderDefinition.GetOrderComposition()) != null;
+            return false;
         }
 
         [HarmonyPrefix]
