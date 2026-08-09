@@ -69,7 +69,26 @@ namespace OC2DIYLevel
 
             if (_container as MonoBehaviour != null)
             {
-                if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null) return true;
+                if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null)
+                {
+                    ServerMixableContainer serverMixableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>();
+                    AssembledDefinitionNode assembledDefinitionNode = _ingredientToAdd.Simpilfy();
+                    CookedCompositeAssembledNode cookedCompositeAssembledNode = assembledDefinitionNode as CookedCompositeAssembledNode;
+                    if (cookedCompositeAssembledNode != null)
+                    {
+                        if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
+                        {
+                            __result = false;
+                            return false;
+                        }
+                        if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked)
+                        {
+                            __result = serverMixableContainer.CanTransferPremixedContents(new AssembledDefinitionNode[1] { cookedCompositeAssembledNode }, 0f);
+                            return false;
+                        }
+                    }
+                    return true;
+                }
                 if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>() != null)
                 {
                     ServerCookableContainer serverCookableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>();
@@ -102,9 +121,24 @@ namespace OC2DIYLevel
         private static bool AssembledNodeTransfer_CombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, bool _dontUpdate)
         {
             if (!PseudoPrefabManager.isInCustomLevel) return true;
-
+            
             if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null)
+            {
+                ServerMixableContainer serverMixableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>();
+                AssembledDefinitionNode assembledDefinitionNode = _ingredientToAdd.Simpilfy();
+                CookedCompositeAssembledNode cookedCompositeAssembledNode = assembledDefinitionNode as CookedCompositeAssembledNode;
+                if (cookedCompositeAssembledNode != null)
+                {
+                    if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
+                        return false;
+                    if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked)
+                    {
+                        serverMixableContainer.TransferPremixedContents(new AssembledDefinitionNode[1] { cookedCompositeAssembledNode }, 0f);
+                        return false;
+                    }
+                }
                 return true;
+            }
             if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>() != null)
             {
                 ServerCookableContainer serverCookableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>();
@@ -386,6 +420,107 @@ namespace OC2DIYLevel
             typeof(ServerTriggerZone)
                 .GetMethod("SyncOccupied", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(__instance, null);
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MixableContainer), "AllowItemPlacement")]
+        private static bool MixableContainer_AllowItemPlacement_Patch(MixableContainer __instance, ref bool __result, GameObject _object, PlacementContext _context, OrderDefinitionNode[] _orderDefinitionNodes, bool _overMixed, float _cookingProgress)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            if (_orderDefinitionNodes.IsEmpty() || _overMixed || _cookingProgress != 0f)
+            {
+                __result = false;
+                return false;
+            }
+            IOrderDefinition orderDefinition = _object.RequestInterface<IOrderDefinition>();
+            if (orderDefinition == null)
+            {
+                __result = false;
+                return false;
+            }
+
+            AssembledDefinitionNode assembledDefinitionNode = orderDefinition.GetOrderComposition();
+            if (_object.RequestComponent<MixableContainer>() != null)
+            {
+                // IOrderDefinition is a ServerCookableContainer for mixbowl or ServerMixableContainer for blender 
+                if (assembledDefinitionNode is CookedCompositeAssembledNode)
+                {
+                    CookedCompositeAssembledNode cookedCompositeAssembledNode = assembledDefinitionNode as CookedCompositeAssembledNode;
+                    if (cookedCompositeAssembledNode.m_progress != CookedCompositeOrderNode.CookingProgress.Raw)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                    assembledDefinitionNode = cookedCompositeAssembledNode.m_composition[0];
+                }
+                if (assembledDefinitionNode is MixedCompositeAssembledNode)
+                {
+                    MixedCompositeAssembledNode mixedCompositeAssembledNode = assembledDefinitionNode as MixedCompositeAssembledNode;
+                    if (mixedCompositeAssembledNode.m_progress == MixedCompositeOrderNode.MixingProgress.OverMixed)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                }
+            }
+
+            if (assembledDefinitionNode is CookedCompositeAssembledNode)
+            {
+                CookedCompositeAssembledNode cookedCompositeAssembledNode = assembledDefinitionNode as CookedCompositeAssembledNode;
+                if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
+                {
+                    __result = false;
+                    return false;
+                }
+                if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked)
+                {
+                    for (int i = 0; i < _orderDefinitionNodes.Length; i++)
+                    {
+                        if (AssembledDefinitionNode.Matching(cookedCompositeAssembledNode, _orderDefinitionNodes[i]))
+                        {
+                            __result = true;
+                            return false;
+                        }
+                    }
+                    __result = false;
+                    return false;
+                }
+            }
+            if (assembledDefinitionNode is CompositeAssembledNode)
+            {
+                CompositeAssembledNode compositeAssembledNode = assembledDefinitionNode as CompositeAssembledNode;
+                foreach (AssembledDefinitionNode composition in compositeAssembledNode.m_composition)
+                {
+                    bool flag = false;
+                    for (int i = 0; i < _orderDefinitionNodes.Length; i++)
+                    {
+                        if (AssembledDefinitionNode.Matching(composition, _orderDefinitionNodes[i]))
+                        {
+                            flag = true;
+                            break;
+                        }
+                    }
+                    if (!flag)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                }
+                __result = true;
+                return false;
+            }
+
+            for (int i = 0; i < _orderDefinitionNodes.Length; i++)
+            {
+                if (AssembledDefinitionNode.Matching(assembledDefinitionNode, _orderDefinitionNodes[i]))
+                {
+                    __result = true;
+                    return false;
+                }
+            }
+            __result = false;
+            return false;
         }
 
         [HarmonyPrefix]
