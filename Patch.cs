@@ -20,6 +20,32 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix utensil content color of ingredients with multiple cooking steps
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ClientContentsCosmeticDecisions), "GetNewColour")]
+        private static void ClientContentsCosmeticDecisions_GetNewColour_Patch(ref AssembledDefinitionNode[] _contents)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+
+            List<IngredientAssembledNode> ingredients = new List<IngredientAssembledNode>();
+            foreach (AssembledDefinitionNode node in _contents)
+                ingredients.AddRange(GetAllIngredients(node));
+            _contents = ingredients.ToArray();
+        }
+
+        private static List<IngredientAssembledNode> GetAllIngredients(AssembledDefinitionNode node)
+        {
+            List<IngredientAssembledNode> ingredients = new List<IngredientAssembledNode>();
+            if (node is IngredientAssembledNode)
+                ingredients.Add(node as IngredientAssembledNode);
+            else if (node is CompositeAssembledNode)
+            {
+                foreach (AssembledDefinitionNode node1 in (node as CompositeAssembledNode).m_composition)
+                    ingredients.AddRange(GetAllIngredients(node1));
+            }
+            return ingredients;
+        }
+
         // fix glass has small capacity
         [HarmonyPostfix]
         [HarmonyPatch(typeof(Plate), "Awake")]
