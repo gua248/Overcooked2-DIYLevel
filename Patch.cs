@@ -3,6 +3,7 @@ using HarmonyLib;
 using LevelEditorStub;
 using OC2DIYLevel.CustomArcade;
 using OC2DIYLevel.Extension;
+using OrderController;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -20,6 +21,40 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // add min/maxOrderCount
+        [HarmonyPostfix]
+        [HarmonyPatch(
+            typeof(ServerOrderControllerBase),
+            MethodType.Constructor,
+            new Type[] { typeof(RoundDataBase), typeof(int), typeof(VoidGeneric<OrderID>), typeof(VoidGeneric<OrderID>) })]
+
+        private static void ServerOrderControllerBase_Constructor_Patch(ref int ___m_maxOrdersAllowed)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel || PseudoPrefabManager.stub == null) return;
+            ___m_maxOrdersAllowed = PseudoPrefabManager.stub.levelInfo.maxOrderCount;
+        }
+
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ServerOrderControllerBase), "Update")]
+        private static IEnumerable<CodeInstruction> ServerOrderControllerBase_Update_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            MethodInfo targetMethod = AccessTools.Method(typeof(Patch), "GetMinOrderCount");
+            int targetIndex = 71;
+            if (targetIndex < codes.Count && codes[targetIndex].opcode == OpCodes.Ldc_I4_2)
+            {
+                codes[targetIndex].opcode = OpCodes.Call;
+                codes[targetIndex].operand = targetMethod;
+            }
+            return codes;
+        }
+
+        private static int GetMinOrderCount()
+        {
+            if (!PseudoPrefabManager.isInCustomLevel || PseudoPrefabManager.stub == null) return 2;
+            return PseudoPrefabManager.stub.levelInfo.minOrderCount;
+        }
+
         // fix utensil content color of ingredients with multiple cooking steps
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ClientContentsCosmeticDecisions), "GetNewColour")]

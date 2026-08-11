@@ -42,6 +42,7 @@ namespace OC2DIYLevel
 
         public static void OnDestroy(PseudoPrefabManagerStub stub)
         {
+            PseudoPrefabManager.stub = null;
             isInCustomLevel = false;
             editedMaterials.Clear();
         }
