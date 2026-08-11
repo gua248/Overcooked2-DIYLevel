@@ -180,7 +180,7 @@ namespace OC2DIYLevel
             {
                 DestroyImmediate(gameSession.gameObject);
             }
-            RuntimePrefabManager.ClearAllRuntimePrefabs();
+            RuntimePrefabManager.ClearAllRuntimePrefabs(isQuit: true);
 
             GameObject obj = diyLevelGameSessionPrefab.InstantiateOnParent(null, true);
             GameSession gameSession1 = obj.GetComponent<GameSession>();
