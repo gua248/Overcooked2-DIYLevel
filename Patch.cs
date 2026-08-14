@@ -21,6 +21,15 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix disconnection when sending a message of size 255
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MessageBatcher), "IsSizeSupported")]
+        private static bool MessageBatcher_IsSizeSupported_Patch(ref bool __result, int size)
+        {
+            __result = size <= 254;
+            return false;
+        }
+
         // add min/maxOrderCount
         [HarmonyPostfix]
         [HarmonyPatch(
