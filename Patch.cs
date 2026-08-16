@@ -962,7 +962,7 @@ namespace OC2DIYLevel
 
             foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
             {
-                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName == assetBundleName);
+                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName.ToLowerInvariant() == assetBundleName);
                 if (index != -1)
                 {
                     diyLevelPath = kv.Key;
