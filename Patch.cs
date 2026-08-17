@@ -510,6 +510,14 @@ namespace OC2DIYLevel
                 return false;
             }
 
+            // glass to blender -> false
+            if (_object.GetComponent<Plate>() != null &&
+                __instance.GetComponent<BlenderCosmeticDecisions>() != null)
+            {
+                __result = false;
+                return false;
+            }
+
             AssembledDefinitionNode assembledDefinitionNode = orderDefinition.GetOrderComposition();
             if (_object.RequestComponent<MixableContainer>() != null)
             {
@@ -617,6 +625,30 @@ namespace OC2DIYLevel
             {
                 CookedCompositeAssembledNode cookedCompositeAssembledNode = assembledDefinitionNode as CookedCompositeAssembledNode;
                 if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Burnt)
+                {
+                    __result = false;
+                    return false;
+                }
+                // plated foods can't be returned to the utensil except for fryingpan
+                if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked &&
+                    _object.GetComponent<Plate>() != null &&
+                    cookedCompositeAssembledNode.m_cookingStep.m_uID == _iCookingHandler.AccessCookingType.m_uID)
+                {
+                    if (cookedCompositeAssembledNode.m_composition != null && cookedCompositeAssembledNode.m_composition.Length > 1)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                    if (__instance.m_cosmeticsPrefab == null || __instance.m_cosmeticsPrefab.GetComponent<FryingPanCosmeticDecisions>() == null)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                }
+                // cooked cake can't transfer to another mixbowl
+                if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked &&
+                    cookedCompositeAssembledNode.m_cookingStep.m_uID == _iCookingHandler.AccessCookingType.m_uID &&
+                    _object.GetComponent<MixableContainer>() != null)
                 {
                     __result = false;
                     return false;
