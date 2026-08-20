@@ -159,6 +159,16 @@ namespace OC2DIYLevel
                     }
                     return true;
                 }
+                // _container is not a mixbowl and _ingredientToAdd is unmixed
+                if (_ingredientToAdd is MixedCompositeAssembledNode)
+                {
+                    MixedCompositeAssembledNode mixedCompositeAssembledNode = _ingredientToAdd as MixedCompositeAssembledNode;
+                    if (mixedCompositeAssembledNode.m_progress != MixedCompositeOrderNode.MixingProgress.Mixed)
+                    {
+                        __result = false;
+                        return false;
+                    }
+                }
                 if ((_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>() != null)
                 {
                     ServerCookableContainer serverCookableContainer = (_container as MonoBehaviour).gameObject.RequestComponent<ServerCookableContainer>();
