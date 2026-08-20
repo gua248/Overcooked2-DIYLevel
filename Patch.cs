@@ -542,6 +542,11 @@ namespace OC2DIYLevel
                     }
                 }
             }
+            else if (__instance.transform.parent.GetComponentInParent<OvenCosmeticDecisions>() != null)
+            {
+                __result = false;
+                return false;
+            }
 
             if (assembledDefinitionNode is CookedCompositeAssembledNode)
             {
