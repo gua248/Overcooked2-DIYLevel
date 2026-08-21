@@ -21,6 +21,39 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: can't wash clean stack or stack of wrong type
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerWashingStation), "OnItemAdded")]
+        private static bool ServerWashingStation_OnItemAdded_Patch(ServerWashingStation __instance, IAttachment _attachment)
+        {
+            ServerHandlePickupReferral m_handlePickupReferral = __instance.GetComponent<ServerHandlePickupReferral>();
+            WashingStation m_washingStation = __instance.GetComponent<WashingStation>();
+            ServerAttachStation m_serverAttachStation = __instance.GetComponent<ServerAttachStation>();
+
+            if (m_handlePickupReferral != null)
+            {
+                m_handlePickupReferral.SetHandlePickupReferree(null);
+            }
+            GameObject gameObject = (_attachment as MonoBehaviour).gameObject;
+            DirtyPlateStack dirtyPlateStack = gameObject.GetComponent<DirtyPlateStack>();
+            if (dirtyPlateStack != null)
+            {
+                GameObject m_stackPrefab = m_washingStation.m_dryingStation.m_stackPrefab;
+                if (m_stackPrefab != null)
+                {
+                    GameObject m_platePrefab = m_stackPrefab.GetComponent<CleanPlateStack>().m_platePrefab;
+                    if (m_platePrefab != null)
+                    {
+                        PlatingStepData platingStepData = m_platePrefab.GetComponent<Plate>().m_platingStep;
+                        if (platingStepData != null && platingStepData != dirtyPlateStack.m_plateType)
+                            return false;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
         // fix disconnection when sending a message of size 255
         [HarmonyPrefix]
         [HarmonyPatch(typeof(MessageBatcher), "IsSizeSupported")]
