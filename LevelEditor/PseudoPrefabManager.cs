@@ -177,6 +177,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabBurner>();
                 else if (stub.GetType() == typeof(PseudoPrefabReplaceMaterialStub))
                     stub.gameObject.AddComponent<PseudoPrefabReplaceMaterial>();
+                else if (stub.GetType() == typeof(PseudoPrefabIngredientSprayStub))
+                    stub.gameObject.AddComponent<PseudoPrefabIngredientSpray>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();

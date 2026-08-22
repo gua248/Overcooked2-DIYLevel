@@ -112,6 +112,7 @@
     <Compile Include="LevelEditor\MultiCookingStationTypes.cs" />
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
     <Compile Include="LevelEditor\PseudoPrefabBurner.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabIngredientSpray.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabReplaceMaterial.cs" />
     <Compile Include="LevelEditor\PseudoPrefabSwitch.cs" />
