@@ -21,6 +21,43 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: collider may have been destroyed
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ServerCookingRegion), "UpdateSynchronising")]
+        private static IEnumerable<CodeInstruction> ServerCookingRegion_UpdateSynchronising_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            object continueTarget = codes[40].operand;
+            var instructionsToInject = new List<CodeInstruction>
+            {
+                new CodeInstruction(OpCodes.Ldloc_2), // 取出刚刚 stloc.2 存入的 collider
+                new CodeInstruction(OpCodes.Ldnull),  // 压入 null
+                // 调用 Unity 重载的 == 运算符
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(UnityEngine.Object), "op_Equality", new[] { typeof(UnityEngine.Object), typeof(UnityEngine.Object) })),
+                new CodeInstruction(OpCodes.Brtrue, continueTarget) // 如果等于 null，跳转到 continue 的目标
+            };
+            codes.InsertRange(23, instructionsToInject);
+            return codes;
+        }
+
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ClientCookingRegion), "UpdateSynchronising")]
+        private static IEnumerable<CodeInstruction> ClientCookingRegion_UpdateSynchronising_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            object continueTarget = codes[88].operand;
+            var instructionsToInject = new List<CodeInstruction>
+            {
+                new CodeInstruction(OpCodes.Ldloc_S, (byte)4),
+                new CodeInstruction(OpCodes.Ldnull),  // 压入 null
+                // 调用 Unity 重载的 == 运算符
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(UnityEngine.Object), "op_Equality", new[] { typeof(UnityEngine.Object), typeof(UnityEngine.Object) })),
+                new CodeInstruction(OpCodes.Brtrue, continueTarget) // 如果等于 null，跳转到 continue 的目标
+            };
+            codes.InsertRange(76, instructionsToInject);
+            return codes;
+        }
+
         // fix: can't wash clean stack or stack of wrong type
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerWashingStation), "OnItemAdded")]
