@@ -72,7 +72,9 @@ namespace OC2DIYLevel
 
             component = stub.AudioManagerGO.GetComponent<CampaignAudioManager>();
             (component as AudioManager).m_audioMixer = GameUtils.GetGameMetaEnvironment().RequestComponent<ManagerDirectory>().RequestManager<AudioManager>().m_audioMixer;
-            AudioClip music = stub.levelInfo.inLevelMusicSO == null ? null : LoadAsset<AudioClip>(stub.levelInfo.inLevelMusicSO);
+            AudioClip music =
+                stub.levelInfo.inLevelMusic != null ? stub.levelInfo.inLevelMusic :
+                stub.levelInfo.inLevelMusicSO != null ? LoadAsset<AudioClip>(stub.levelInfo.inLevelMusicSO) : null;
             component.GetType()
                 .GetField("m_inLevelMusic", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(component, music);
