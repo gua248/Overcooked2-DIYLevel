@@ -715,19 +715,24 @@ namespace OC2DIYLevel
                     return false;
                 }
                 // plated foods can't be returned to the utensil except for fryingpan
+                // also except for hotpot
                 if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Cooked &&
                     _object.GetComponent<Plate>() != null &&
                     cookedCompositeAssembledNode.m_cookingStep.m_uID == _iCookingHandler.AccessCookingType.m_uID)
                 {
-                    if (cookedCompositeAssembledNode.m_composition != null && cookedCompositeAssembledNode.m_composition.Length > 1)
+                    if (__instance.m_cosmeticsPrefab == null || __instance.m_cosmeticsPrefab.GetComponent<WokCosmeticDecisions>() == null)
                     {
-                        __result = false;
-                        return false;
-                    }
-                    if (__instance.m_cosmeticsPrefab == null || __instance.m_cosmeticsPrefab.GetComponent<FryingPanCosmeticDecisions>() == null)
-                    {
-                        __result = false;
-                        return false;
+                        if (cookedCompositeAssembledNode.m_composition != null &&
+                            cookedCompositeAssembledNode.m_composition.Length > 1)
+                        {
+                            __result = false;
+                            return false;
+                        }
+                        if (__instance.m_cosmeticsPrefab == null || __instance.m_cosmeticsPrefab.GetComponent<FryingPanCosmeticDecisions>() == null)
+                        {
+                            __result = false;
+                            return false;
+                        }
                     }
                 }
                 // cooked cake can't transfer to another mixbowl
@@ -748,6 +753,11 @@ namespace OC2DIYLevel
             if (assembledDefinitionNode is CompositeAssembledNode)
             {
                 CompositeAssembledNode compositeAssembledNode = assembledDefinitionNode as CompositeAssembledNode;
+                if (compositeAssembledNode.m_composition.Length == 0)
+                {
+                    __result = false;
+                    return false;
+                }
                 foreach (AssembledDefinitionNode composition in compositeAssembledNode.m_composition)
                 {
                     if (__instance.m_approvedContentsList.GetPrefabForNode(composition) == null)

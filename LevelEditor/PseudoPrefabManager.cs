@@ -182,10 +182,15 @@ namespace OC2DIYLevel
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();
-                else if (stub.GetType() == typeof(PseudoParticleSystemStub))
-                    stub.gameObject.AddComponent<PseudoParticleSystem>();
                 else if (stub.GetType() == typeof(FollowPseudoPlayerStub))
                     stub.gameObject.AddComponent<FollowPseudoPlayer>();
+
+                else if (stub.GetType() == typeof(SetupCustomPrefabStub))
+                    stub.gameObject.AddComponent<SetupCustomPrefab>();
+                else if (stub.GetType() == typeof(PseudoParticleSystemStub))
+                    stub.gameObject.AddComponent<PseudoParticleSystem>();
+                else if (stub.GetType() == typeof(SetupPushableObjectStub))
+                    stub.gameObject.AddComponent<SetupPushableObject>();
             }
 
             foreach (var stub in stubs)

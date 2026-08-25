@@ -142,6 +142,8 @@
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
     <Compile Include="LevelEditor\RecipeHelper.cs" />
     <Compile Include="LevelEditor\RuntimePrefabManager.cs" />
+    <Compile Include="LevelEditor\SetupCustomPrefab.cs" />
+    <Compile Include="LevelEditor\SetupPushableObject.cs" />
     <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="UIUtils.cs" />
