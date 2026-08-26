@@ -171,6 +171,13 @@ namespace OC2DIYLevel
             {
                 ingredientContainer.m_capacity = 100;
             }
+            // glass
+            if (__instance.m_platingStep.name == "Glass" && __instance.m_platingStep.m_uID == 1740450)
+            {
+                BoxCollider collider = __instance.GetComponent<BoxCollider>();
+                collider.center = new Vector3(0f, 0.36f, 0f);
+                collider.size = new Vector3(0.5f, 0.73f, 0.5f);
+            }
         }
 
         // fix large burgers' collider
