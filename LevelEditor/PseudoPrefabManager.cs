@@ -181,6 +181,12 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabReplaceMaterial>();
                 else if (stub.GetType() == typeof(PseudoPrefabIngredientSprayStub))
                     stub.gameObject.AddComponent<PseudoPrefabIngredientSpray>();
+                else if (stub.GetType() == typeof(PseudoPrefabToggleSwitchStub))
+                    stub.gameObject.AddComponent<PseudoPrefabToggleSwitch>();
+                else if (stub.GetType() == typeof(PseudoPrefabHeatedOvenStub))
+                    stub.gameObject.AddComponent<PseudoPrefabHeatedOven>();
+                else if (stub.GetType() == typeof(PseudoPrefabAutoWorkstationStub))
+                    stub.gameObject.AddComponent<PseudoPrefabAutoWorkstation>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();

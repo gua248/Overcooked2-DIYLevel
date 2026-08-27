@@ -111,7 +111,9 @@
     <Compile Include="LevelEditor\FollowPseudoPlayer.cs" />
     <Compile Include="LevelEditor\MultiCookingStationTypes.cs" />
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabAutoWorkstation.cs" />
     <Compile Include="LevelEditor\PseudoPrefabBurner.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabHeatedOven.cs" />
     <Compile Include="LevelEditor\PseudoPrefabIngredientSpray.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabReplaceMaterial.cs" />
@@ -139,6 +141,7 @@
     <Compile Include="LevelEditor\PseudoPrefabServingStation.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTeleportal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTerminal.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabToggleSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
     <Compile Include="LevelEditor\RecipeHelper.cs" />
     <Compile Include="LevelEditor\RuntimePrefabManager.cs" />

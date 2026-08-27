@@ -21,6 +21,53 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: allow toggle switch not using TriggerToggleOnAnimator
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ClientTriggerToggleOnAnimator), "SetAnimatorState")]
+        private static void ClientTriggerToggleOnAnimator_SetAnimatorState_Patch(bool _state,
+            TriggerToggleOnAnimator ___m_triggerOnAnimator, ref bool ___m_currentValue)
+        {
+            if (___m_triggerOnAnimator.enabled && ___m_triggerOnAnimator.m_targetAnimator == null)
+                ___m_currentValue = _state;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerTriggerToggleOnAnimator), "OnTrigger")]
+        private static void ServerTriggerToggleOnAnimator_OnTrigger_Patch(ServerTriggerToggleOnAnimator __instance, string _trigger,
+            TriggerToggleOnAnimator ___m_triggerOnAnimator, TriggerToggleOnAnimatorMessage ___m_data)
+        {
+            if (___m_triggerOnAnimator.enabled && ___m_triggerOnAnimator.m_targetAnimator == null && ___m_triggerOnAnimator.m_triggerToReceive == _trigger)
+            {
+                ___m_data.m_value = !___m_data.m_value;
+                __instance.SendServerEvent(___m_data);
+            }
+        }
+
+        // fix: roasting tray rotates wrong ingredient models
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(RoastingTrayCosmeticDecisions), "RepositionRenderChildren")]
+        private static bool RoastingTrayCosmeticDecisions_RepositionRenderChildren_Patch(
+            RoastingTrayCosmeticDecisions __instance, List<GameObject> nodes, int _totalSections,
+            Vector2 ___m_modelOffsetXZ)
+        {
+            if (nodes.Count <= 1)
+            {
+                return false;
+            }
+            Quaternion quaternion = Quaternion.Euler(0f, -360f / (float)_totalSections, 0f);
+            Vector3 vector = new Vector3(___m_modelOffsetXZ.x, 0f, ___m_modelOffsetXZ.y);
+            Quaternion quaternion2 = Quaternion.identity;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                Transform child = nodes[i].transform;
+                child.localPosition = vector;
+                child.localRotation = quaternion2;
+                vector = quaternion * vector;
+                quaternion2 = quaternion * quaternion2;
+            }
+            return false;
+        }
+
         // fix: collider may have been destroyed
         [HarmonyTranspiler]
         [HarmonyPatch(typeof(ServerCookingRegion), "UpdateSynchronising")]
@@ -629,7 +676,9 @@ namespace OC2DIYLevel
                     }
                 }
             }
-            else if (__instance.transform.parent.GetComponentInParent<OvenCosmeticDecisions>() != null)
+            else if (
+                __instance.transform.parent.GetComponentInParent<OvenCosmeticDecisions>() != null ||
+                __instance.transform.parent.GetComponent<FurnaceOvenCosmeticDecisions>() != null)
             {
                 __result = false;
                 return false;
