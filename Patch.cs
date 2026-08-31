@@ -21,6 +21,16 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(BurritoCosmeticDecisions), "GetRenderPefabForNode")]
+        private static void BurritoCosmeticDecisions_GetRenderPefabForNode_Patch(AssembledDefinitionNode _order,
+            GameObject ___m_fullTortilla, GameObject ___m_emptyTortilla, OrderDefinitionNode ___m_tortillaOrderDefinition)
+        {
+            if (___m_emptyTortilla != ___m_fullTortilla) return;
+            if (!AssembledDefinitionNode.Matching(_order, ___m_tortillaOrderDefinition)) return;
+            ___m_emptyTortilla.SetActive(true);
+        }
+
         // fix: allow toggle switch not using TriggerToggleOnAnimator
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientTriggerToggleOnAnimator), "SetAnimatorState")]
