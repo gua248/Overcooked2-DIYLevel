@@ -587,6 +587,8 @@ namespace OC2DIYLevel
 
                 case "p_dlc07_sconce_01":
                 case "p_dlc07_courtyard_candelabra_01":
+                case "p_dlc08_wagon":
+                case "p_dlc08_sconce_01":
                     {
                         HandleSpecificPrefabs_DisableLights();
                         break;
@@ -597,6 +599,38 @@ namespace OC2DIYLevel
                     {
                         if (GetComponent<Animator>() != null)
                             GetComponent<Animator>().Rebind();
+                        break;
+                    }
+
+                case "dlc08_workstation_mixer":
+                    {
+                        if (childGameObject.GetComponent<EditorGridSnap>() != null)
+                            childGameObject.GetComponent<EditorGridSnap>().enabled = false;
+                        childGameObject.transform.Find("m_cakemixer_Body_01/Mesh/m_dlc7_city_countertop_01").gameObject.SetActive(false);
+                        break;
+                    }
+
+                case "dlc08_condiment_dispenser":
+                case "dlc08_drink_machine":
+                    {
+                        foreach (var componet in gameObject.GetComponents<TriggerOnObject>())
+                        {
+                            componet.m_targetObject = childGameObject;
+                        }
+                        break;
+                    }
+
+                case "p_dlc08_string_lights_01":
+                    {
+                        PseudoPrefabSO matSO = ScriptableObject.CreateInstance<PseudoPrefabSO>();
+                        matSO.prefabName = "mat_dlc08_dressingassets_03";
+                        matSO.bundleName = "bundle355";
+                        matSO.assetPath = "Assets\\downloadablecontent\\dlc08\\dlc_assets\\models\\dressing assets\\materials\\mat_dlc08_dressingassets_03.mat".Replace("\\", "/");
+                        Material mat1 = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Renderer renderer = childGameObject.GetComponent<Renderer>();
+                        Material mat0 = renderer.sharedMaterials[0];
+                        renderer.sharedMaterials = new Material[] { mat0, mat1, mat1 };
+                        DestroyImmediate(matSO);
                         break;
                     }
 

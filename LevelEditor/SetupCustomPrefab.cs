@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace OC2DIYLevel
 {
-    public class SetupCustomPrefab : MonoBehaviour
+    public abstract class SetupCustomPrefab : MonoBehaviour
     {
         protected SetupCustomPrefabStub stub;
 
@@ -19,6 +19,10 @@ namespace OC2DIYLevel
         }
 
         public virtual void Setup()
+        {
+        }
+
+        public virtual void LateSetup()
         {
         }
 

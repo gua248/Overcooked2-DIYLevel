@@ -193,12 +193,12 @@ namespace OC2DIYLevel
                 else if (stub.GetType() == typeof(FollowPseudoPlayerStub))
                     stub.gameObject.AddComponent<FollowPseudoPlayer>();
 
-                else if (stub.GetType() == typeof(SetupCustomPrefabStub))
-                    stub.gameObject.AddComponent<SetupCustomPrefab>();
                 else if (stub.GetType() == typeof(PseudoParticleSystemStub))
                     stub.gameObject.AddComponent<PseudoParticleSystem>();
                 else if (stub.GetType() == typeof(SetupPushableObjectStub))
                     stub.gameObject.AddComponent<SetupPushableObject>();
+                else if (stub.GetType() == typeof(SetupCannonStub))
+                    stub.gameObject.AddComponent<SetupCannon>();
             }
 
             foreach (var stub in stubs)
@@ -207,6 +207,8 @@ namespace OC2DIYLevel
                     stub.GetComponent<PseudoPrefab>().LateSetup();
                 else if (stub is FollowPseudoPlayerStub)
                     stub.GetComponent<FollowPseudoPlayer>().LateSetup();
+                else if (stub is SetupCustomPrefabStub)
+                    stub.GetComponent<SetupCustomPrefab>().LateSetup();
             }
         }
 

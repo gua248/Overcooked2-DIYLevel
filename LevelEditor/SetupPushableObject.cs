@@ -1,4 +1,5 @@
-﻿using System;
+﻿using LevelEditorStub;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -13,7 +14,8 @@ namespace OC2DIYLevel
         public override void Setup()
         {
             base.Setup();
-            GameObject prefab = PseudoPrefabManager.LoadAsset(stub.pseudoPrefabSOArray.pseudoPrefabSOs[0]);
+            SetupPushableObjectStub setupPushableObjectStub = (SetupPushableObjectStub)stub;
+            GameObject prefab = PseudoPrefabManager.LoadAsset(setupPushableObjectStub.iconPrefabSO);
             ContextualInteractHoverIcon icon = gameObject.GetComponent<ContextualInteractHoverIcon>();
             typeof(ButtonHoverIcon).GetField("m_iconPrefab", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(icon, prefab);
         }
