@@ -21,6 +21,40 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerPlateStation), "GetReturnStation")]
+        private static bool ServerPlateStation_GetReturnStation_Patch(ref ServerPlateReturnStation __result, PlatingStepData _plateType,
+            ServerPlate ___m_plate, ServerPlateReturnStation[] ___m_serverReturnStations)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            bool isTray = ___m_plate != null && ___m_plate.GetComponent<Tray>() != null;
+            int num = ___m_serverReturnStations.FindIndex_Predicate((ServerPlateReturnStation x) =>
+            {
+                if (x.GetPlatingStep() != _plateType) return false;
+                PlateReturnStation plateReturnStation = x.GetComponent<PlateReturnStation>();
+                if (plateReturnStation == null || plateReturnStation.m_stackPrefab == null) return false;
+                PlateStackBase plateStackBase = plateReturnStation.m_stackPrefab.GetComponent<PlateStackBase>();
+                if (plateStackBase == null) return false;
+                GameObject plate = plateStackBase.m_platePrefab;
+                if (plateStackBase is DirtyPlateStack)
+                {
+                    DirtyPlateStack dirtyPlateStack = plateStackBase as DirtyPlateStack;
+                    if (dirtyPlateStack.m_washedPrefab != null)
+                        plate = dirtyPlateStack.m_washedPrefab.GetComponent<CleanPlateStack>().m_platePrefab;
+                }
+                bool isTray2 = plate != null && plate.GetComponent<Tray>() != null;
+                return isTray == isTray2;
+            });
+            if (num >= 0)
+            {
+                __result = ___m_serverReturnStations[num];
+                return false;
+            }
+            __result = null;
+            return false;
+        }
+
         [HarmonyPostfix]
         [HarmonyPatch(typeof(BurritoCosmeticDecisions), "GetRenderPefabForNode")]
         private static void BurritoCosmeticDecisions_GetRenderPefabForNode_Patch(AssembledDefinitionNode _order,
@@ -140,6 +174,11 @@ namespace OC2DIYLevel
                     {
                         PlatingStepData platingStepData = m_platePrefab.GetComponent<Plate>().m_platingStep;
                         if (platingStepData != null && platingStepData != dirtyPlateStack.m_plateType)
+                            return false;
+                        GameObject plate1 = dirtyPlateStack.m_washedPrefab.GetComponent<CleanPlateStack>().m_platePrefab;
+                        bool isTray1 = plate1 != null && plate1.GetComponent<Tray>() != null;
+                        bool isTray2 = m_platePrefab.GetComponent<Tray>() != null;
+                        if (isTray1 != isTray2)
                             return false;
                     }
                 }
@@ -486,9 +525,9 @@ namespace OC2DIYLevel
         }
 
         // fix: wrong type of plate (glass) can be placed in the sink
-        [HarmonyPostfix]
+        [HarmonyPrefix]
         [HarmonyPatch(typeof(WashingStation), "CanHandlePlacement")]
-        private static void WashingStation_CanHandlePlacement_Patch(WashingStation __instance, ICarrier _carrier, ref bool __result)
+        private static bool WashingStation_CanHandlePlacement_Patch(WashingStation __instance, ICarrier _carrier, ref bool __result)
         {
             GameObject gameObject = _carrier.InspectCarriedItem();
             DirtyPlateStack dirtyPlateStack = gameObject?.GetComponent<DirtyPlateStack>();
@@ -503,11 +542,18 @@ namespace OC2DIYLevel
                     {
                         PlatingStepData platingStepData = m_platePrefab.GetComponent<Plate>().m_platingStep;
                         if (platingStepData != null && platingStepData == dirtyPlateStack.m_plateType)
-                            return; // __result is originally true
+                        {
+                            GameObject plate1 = dirtyPlateStack.m_washedPrefab.GetComponent<CleanPlateStack>().m_platePrefab;
+                            bool isTray1 = plate1 != null && plate1.GetComponent<Tray>() != null;
+                            bool isTray2 = m_platePrefab.GetComponent<Tray>() != null;
+                            __result = isTray1 == isTray2;
+                            return false;
+                        }
                     }
                 }
             }
             __result = false;
+            return false;
         }
 
         [HarmonyPostfix]
