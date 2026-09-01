@@ -21,7 +21,8 @@ namespace OC2DIYLevel
             Type type_AnticipateInteractionHighlight = Type.GetType("AnticipateInteractionHighlight, Assembly-CSharp");
             if (type_AnticipateInteractionHighlight != null)
             {
-                childGameObject.AddComponent(type_AnticipateInteractionHighlight);
+                if (childGameObject.GetComponent(type_AnticipateInteractionHighlight) == null)
+                    childGameObject.AddComponent(type_AnticipateInteractionHighlight);
             }
 
             if (terminalStub.joystickMatSO != null)
