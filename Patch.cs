@@ -21,6 +21,100 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: PreparationContainer (e.g. bun) can be added to cooking utensils
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerPreparationContainer), "CanTransferToContainer")]
+        private static bool ServerPreparationContainer_CanTransferToContainer_Patch(IIngredientContents _container, ref bool __result,
+            ServerIngredientContainer ___m_itemContainer, PreparationContainer ___m_preparationContainer)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            if (_container as MonoBehaviour != null)
+            {
+                GameObject container = (_container as MonoBehaviour).gameObject;
+                if (container.RequestComponent<ServerMixableContainer>() != null ||
+                    container.RequestComponent<ServerCookableContainer>() != null)
+                {
+                    if (___m_itemContainer.HasContents())
+                    {
+                        __result = false;
+                        return false;
+                    }
+                    AssembledDefinitionNode assembledDefinitionNode = new IngredientAssembledNode(___m_preparationContainer.m_ingredientOrderNode);
+                    __result = AssembledNodeTransfer.CanCombineWithContents(assembledDefinitionNode, _container);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerPreparationContainer), "TransferToContainer")]
+        private static bool ServerPreparationContainer_TransferToContainer_Patch(ICarrierPlacement _carrier, IIngredientContents _container, bool _dontRemove,
+            ServerIngredientContainer ___m_itemContainer, PreparationContainer ___m_preparationContainer)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            if (_container as MonoBehaviour != null)
+            {
+                GameObject container = (_container as MonoBehaviour).gameObject;
+                if (container.RequestComponent<ServerMixableContainer>() != null ||
+                    container.RequestComponent<ServerCookableContainer>() != null)
+                {
+                    if (___m_itemContainer.HasContents())
+                        return false;
+                    AssembledDefinitionNode assembledDefinitionNode = new IngredientAssembledNode(___m_preparationContainer.m_ingredientOrderNode);
+                    if (_dontRemove)
+                    {
+                        assembledDefinitionNode = assembledDefinitionNode.Simpilfy();
+                    }
+                    AssembledNodeTransfer.CombineWithContents(assembledDefinitionNode, _container, _dontRemove);
+                    if (!_dontRemove)
+                    {
+                        _carrier.DestroyCarriedItem();
+                    }
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerPlate), "CanTransferToContainer")]
+        private static bool ServerPlate_CanTransferToContainer_Patch(ServerPlate __instance, IIngredientContents _container, ref bool __result,
+             ServerIngredientContainer ___m_ingredientContainer)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            bool flag = false;
+            if (_container as MonoBehaviour != null)
+            {
+                GameObject container = (_container as MonoBehaviour).gameObject;
+                if (container.RequestComponent<ServerMixableContainer>() != null ||
+                    container.RequestComponent<ServerCookableContainer>() != null)
+                {
+                    flag = true;
+                }
+            }
+            if (!flag) return true;
+            if (!__instance.IsReserved() && ___m_ingredientContainer.GetContentsCount() > 0 && _container.CanTakeContents(___m_ingredientContainer.GetContents()))
+            {
+                for (int i = 0; i < ___m_ingredientContainer.GetContentsCount(); i++)
+                {
+                    AssembledDefinitionNode contentsElement = ___m_ingredientContainer.GetContentsElement(i);
+                    if (!AssembledNodeTransfer.CanCombineWithContents(contentsElement, _container))
+                    {
+                        __result = false;
+                        return false;
+                    }
+                }
+                __result = true;
+                return false;
+            }
+            __result = false;
+            return false;
+        }
+
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerPlateStation), "GetReturnStation")]
         private static bool ServerPlateStation_GetReturnStation_Patch(ref ServerPlateReturnStation __result, PlatingStepData _plateType,
