@@ -733,6 +733,22 @@ namespace OC2DIYLevel
                         break;
                     }
 
+                case "cobble":
+                    {
+                        Renderer[] renderers = childGameObject.RequestComponentsRecursive<Renderer>();
+                        foreach (Renderer renderer in renderers)
+                        {
+                            if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                            {
+                                Material material = new Material(renderer.sharedMaterial);
+                                material.SetTexture("_Detail", null);
+                                PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                            }
+                            renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                        }
+                        break;
+                    }
+
                 default:
                     break;
             }
