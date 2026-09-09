@@ -21,6 +21,18 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: a baffling bug that StateMachineBehaviour deserialization fails when set_runtimeAnimatorController
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ClientBellowsCosmeticDecisions), "AddAnimator")]
+        private static bool ClientBellowsCosmeticDecisions_AddAnimator_Patch(ref Animator ___m_animator, BellowsCosmeticDecisions ___m_cosmetics)
+        {
+            ___m_animator = ___m_cosmetics.m_animTransform.gameObject.GetComponent<Animator>();
+            if (___m_animator == null)
+                ___m_animator = ___m_cosmetics.m_animTransform.gameObject.AddComponent<Animator>();
+            ___m_animator.runtimeAnimatorController = ___m_cosmetics.m_animController;
+            return false;
+        }
+
         // fix: PreparationContainer (e.g. bun) can be added to cooking utensils
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerPreparationContainer), "CanTransferToContainer")]
