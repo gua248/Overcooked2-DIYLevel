@@ -21,6 +21,37 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: recipe entrance animation doesn't control 5th+ tiles
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(RecipeWidgetUIController), "OnCreateSubObjects")]
+        private static void RecipeWidgetUIController_OnCreateSubObjects_Patch(RecipeWidgetUIController __instance,
+            Animator ___m_widgetAnimator, List<RecipeWidgetTile> ___m_recipeTiles)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+
+            ___m_recipeTiles.Sort(delegate (RecipeWidgetTile _t1, RecipeWidgetTile _t2)
+            {
+                RectTransform rectTransform2 = _t1.transform as RectTransform;
+                RectTransform rectTransform3 = _t2.transform as RectTransform;
+                if (rectTransform3.anchorMin.y < rectTransform2.anchorMin.y)
+                {
+                    return 1;
+                }
+                if (rectTransform3.anchorMin.y > rectTransform2.anchorMin.y)
+                {
+                    return -1;
+                }
+                return string.Compare(rectTransform2.name, rectTransform3.name, StringComparison.Ordinal);
+            });
+            for (int num = 0; num < ___m_recipeTiles.Count; num++)
+            {
+                ___m_recipeTiles[num].transform.SetSiblingIndex(num);
+            }
+            RecipeWidgetTileFollow follow = __instance.gameObject.AddComponent<RecipeWidgetTileFollow>();
+            follow.SetTiles(___m_recipeTiles);
+            follow.SetAnimator(___m_widgetAnimator);
+        }
+
         // fix: a baffling bug that StateMachineBehaviour deserialization fails when set_runtimeAnimatorController
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ClientBellowsCosmeticDecisions), "AddAnimator")]

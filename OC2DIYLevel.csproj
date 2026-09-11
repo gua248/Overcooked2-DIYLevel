@@ -144,6 +144,7 @@
     <Compile Include="LevelEditor\PseudoPrefabToggleSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
     <Compile Include="LevelEditor\RecipeHelper.cs" />
+    <Compile Include="LevelEditor\RecipeWidgetTileFollow.cs" />
     <Compile Include="LevelEditor\RuntimePrefabManager.cs" />
     <Compile Include="LevelEditor\SetupCannon.cs" />
     <Compile Include="LevelEditor\SetupCustomPrefab.cs" />
