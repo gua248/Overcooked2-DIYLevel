@@ -15,12 +15,53 @@ using System.Text;
 using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
-
+using static OC2DIYLevel.ReversePatch;
 
 namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: allow transferring cooked food of 2+ ingredients to PreparationContainer
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PreparationContainer), "GetOrderDefinitionOfCarriedItem")]
+        private static bool PreparationContainer_GetOrderDefinitionOfCarriedItem_Patch(
+            GameObject _carriedItem, IIngredientContents _itemContainer, ref AssembledDefinitionNode[] __result)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            if (_carriedItem.GetComponent<CookableContainer>() != null)
+            {
+                ClientIngredientContainer component = _carriedItem.GetComponent<ClientIngredientContainer>();
+                IContainerTransferBehaviour containerTransferBehaviour = _carriedItem.RequireInterface<IContainerTransferBehaviour>();
+                if (component.HasContents() && containerTransferBehaviour.CanTransferToContainer(_itemContainer))
+                {
+                    ClientCookableContainer component2 = _carriedItem.GetComponent<ClientCookableContainer>();
+                    CookedCompositeAssembledNode cookedCompositeAssembledNode = component2.GetOrderComposition() as CookedCompositeAssembledNode;
+                    __result = new AssembledDefinitionNode[1] { cookedCompositeAssembledNode };
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerPreparationContainer), "HandlePlacement")]
+        private static bool ServerPreparationContainer_HandlePlacement_Patch(ServerPreparationContainer __instance, ICarrier _carrier)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return true;
+
+            GameObject gameObject = _carrier.InspectCarriedItem();
+            AssembledDefinitionNode[] orderDefinitionOfCarriedItem = ServerPreparationContainer_GetOrderDefinitionOfCarriedItem(__instance, gameObject);
+            if (gameObject.GetComponent<CookableContainer>() != null)
+            {
+                ServerIngredientContainer component = gameObject.GetComponent<ServerIngredientContainer>();
+                __instance.AddOrderContents(orderDefinitionOfCarriedItem);
+                component.Empty();
+                return false;
+            }
+            return true;
+        }
+
         // fix: recipe entrance animation doesn't control 5th+ tiles
         [HarmonyPostfix]
         [HarmonyPatch(typeof(RecipeWidgetUIController), "OnCreateSubObjects")]
@@ -1542,6 +1583,43 @@ namespace OC2DIYLevel
                 ServerMessengerPublicizer.set_m_deferredLoadLevelState(ServerMessengerPublicizer.DeferredLoadLevelState.eLoadByName);
             }
             return false;
+        }
+    }
+
+    public static class ReversePatch
+    {
+        public static void Patch(Harmony harmony)
+        {
+            List<ReversePatchPair> patches = new List<ReversePatchPair>
+            {
+                new ReversePatchPair(
+                    AccessTools.Method(typeof(ServerPreparationContainer), "GetOrderDefinitionOfCarriedItem"),
+                    AccessTools.Method(typeof(ReversePatch), "ServerPreparationContainer_GetOrderDefinitionOfCarriedItem")),
+            };
+
+            foreach (var patch in patches)
+            {
+                harmony.CreateReversePatcher(patch.Original, patch.Stub).Patch();
+                DIYLevelPlugin.Log("Reverse Patched: " + patch.Original.FullDescription());
+            }
+        }
+
+        public static AssembledDefinitionNode[] ServerPreparationContainer_GetOrderDefinitionOfCarriedItem(
+            ServerPreparationContainer instance, GameObject _carriedItem)
+        {
+            throw new NotImplementedException("It should be replaced by Harmony");
+        }
+
+        public class ReversePatchPair
+        {
+            public MethodInfo Original { get; }
+            public MethodInfo Stub { get; }
+
+            public ReversePatchPair(MethodInfo original, MethodInfo stub)
+            {
+                Original = original;
+                Stub = stub;
+            }
         }
     }
 }

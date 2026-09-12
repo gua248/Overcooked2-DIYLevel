@@ -22,6 +22,7 @@ namespace OC2DIYLevel
             patcher = new Harmony("dev.gua.overcooked.diylevel");
             patcher.PatchAll(typeof(Patch));
             ServerMessengerPatch.Patch(patcher);
+            ReversePatch.Patch(patcher);
             patcher.PatchAll(typeof(CustomArcade.Patch));
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
