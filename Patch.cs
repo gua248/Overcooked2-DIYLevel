@@ -11,6 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
@@ -380,7 +381,6 @@ namespace OC2DIYLevel
             typeof(ServerOrderControllerBase),
             MethodType.Constructor,
             new Type[] { typeof(RoundDataBase), typeof(int), typeof(VoidGeneric<OrderID>), typeof(VoidGeneric<OrderID>) })]
-
         private static void ServerOrderControllerBase_Constructor_Patch(ref int ___m_maxOrdersAllowed)
         {
             if (!PseudoPrefabManager.isInCustomLevel || PseudoPrefabManager.stub == null) return;
@@ -455,7 +455,6 @@ namespace OC2DIYLevel
         }
 
         // fix large burgers' collider
-        private static MethodInfo methodInfo_BurgerBunCosmeticDecisions_GetBurgerPrefab = typeof(BurgerBunCosmeticDecisions).GetMethod("GetBurgerPrefab", BindingFlags.Instance | BindingFlags.NonPublic);
         [HarmonyPostfix]
         [HarmonyPatch(typeof(BurgerBunCosmeticDecisions), "LayoutContents")]
         private static void BurgerBunCosmeticDecisions_LayoutContents_Patch(BurgerBunCosmeticDecisions __instance, CompositeAssembledNode _composite)
@@ -464,7 +463,7 @@ namespace OC2DIYLevel
             float height = 0f;
             for (int i = 0; i < _composite.m_composition.Length; i++)
             {
-                GameObject burgerPrefab = (GameObject)methodInfo_BurgerBunCosmeticDecisions_GetBurgerPrefab.Invoke(__instance, new object[] { _composite.m_composition[i] });
+                GameObject burgerPrefab = BurgerBunCosmeticDecisions_GetBurgerPrefab(__instance, _composite.m_composition[i]);
                 if (burgerPrefab != null)
                 {
                     MeshFilter meshFilter = burgerPrefab.RequireComponentRecursive<MeshFilter>();
@@ -546,7 +545,6 @@ namespace OC2DIYLevel
             return true;
         }
 
-        private static MethodInfo methodInfo_AssembledNodeTransfer_GetRecookFromNode = typeof(AssembledNodeTransfer).GetMethod("GetRecookFromNode", BindingFlags.Static | BindingFlags.NonPublic);
         [HarmonyPrefix]
         [HarmonyPatch(typeof(AssembledNodeTransfer), "CombineWithContents")]
         private static bool AssembledNodeTransfer_CombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, bool _dontUpdate)
@@ -589,7 +587,7 @@ namespace OC2DIYLevel
                         }
                         if (cookedCompositeAssembledNode.m_progress == CookedCompositeOrderNode.CookingProgress.Raw)
                         {
-                            AssembledDefinitionNode[] recookFromNode1 = (AssembledDefinitionNode[])methodInfo_AssembledNodeTransfer_GetRecookFromNode.Invoke(null, new object[] { cookedCompositeAssembledNode, 0f });
+                            AssembledDefinitionNode[] recookFromNode1 = AssembledNodeTransfer_GetRecookFromNode(cookedCompositeAssembledNode, out _);
                             serverCookableContainer.TransferPrecookedContents(recookFromNode1, 0f);
                             return false;
                         }
@@ -663,7 +661,8 @@ namespace OC2DIYLevel
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientToastingForkCosmeticDecisions), "OnSurfacePlacement")]
         [HarmonyPatch(typeof(ServerToastingForkCosmeticDecisions), "OnSurfacePlacement")]
-        private static void ToastingForkCosmeticDecisions_OnSurfacePlacement_Patch(Component __instance, Component _station)
+        private static void ToastingForkCosmeticDecisions_OnSurfacePlacement_Patch(Component __instance, Component _station,
+            ToastingForkCosmeticDecisions ___m_cosmeticDecisions, ref Dictionary<string, Vector3> ___m_originalPositions)
         {
             if (__instance is ClientToastingForkCosmeticDecisions && 
                 (ConnectionStatusPublicizer.IsHost() || !ConnectionStatusPublicizer.IsInSession()))
@@ -680,13 +679,7 @@ namespace OC2DIYLevel
                     multiCookingStationTypes != null && 
                     multiCookingStationTypes.MatchType(cookingStation.m_stationType))
                 {
-                    ToastingForkCosmeticDecisions m_cosmeticDecisions = (ToastingForkCosmeticDecisions)__instance.GetType()
-                        .GetField("m_cosmeticDecisions", BindingFlags.Instance | BindingFlags.NonPublic)
-                        .GetValue(__instance);
-                    Dictionary<string, Vector3> m_originalPositions = (Dictionary<string, Vector3>)__instance.GetType()
-                        .GetField("m_originalPositions", BindingFlags.Instance | BindingFlags.NonPublic)
-                        .GetValue(__instance);
-                    m_cosmeticDecisions.ApplyPositionOffsetToChilden(new Vector3(m_cosmeticDecisions.m_surfaceAttachedOffset, 0f, 0f), ref m_originalPositions);
+                    ___m_cosmeticDecisions.ApplyPositionOffsetToChilden(new Vector3(___m_cosmeticDecisions.m_surfaceAttachedOffset, 0f, 0f), ref ___m_originalPositions);
                 }
             }
         }
@@ -736,13 +729,11 @@ namespace OC2DIYLevel
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ServerFireHazardSpawner), "Burn")]
-        private static void ServerFireHazardSpawner_Burn_Patch(ServerFireHazardSpawner __instance)
+        private static void ServerFireHazardSpawner_Burn_Patch(ServerFireHazardSpawner __instance,
+            Rigidbody ___m_Rigidbody)
         {
             GridManager gridManager = GameUtils.GetGridManager(__instance.transform);
-            Rigidbody m_Rigidbody = (Rigidbody)__instance.GetType()
-                .GetField("m_Rigidbody", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(__instance);
-            GridIndex gridLocationFromPos = gridManager.GetGridLocationFromPos(m_Rigidbody.position);
+            GridIndex gridLocationFromPos = gridManager.GetGridLocationFromPos(___m_Rigidbody.position);
             GameObject gridOccupant = gridManager.GetGridOccupant(gridLocationFromPos);
 
             if (gridOccupant != null && gridOccupant.RequestComponent<FireHazard>() == null && gridOccupant.RequestComponent<Flammable>() != null)
@@ -837,6 +828,7 @@ namespace OC2DIYLevel
                 __result.SetActive(true);
         }
 
+        private static readonly FieldInfo fieldInfo_ClientTriggerZone_m_occupied = typeof(ClientTriggerZone).GetField("m_occupied", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic);
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientSynchroniserBase), "ApplyServerEvent")]
         private static void ClientTriggerZone_Patch(ClientSynchroniserBase __instance, Serialisable serialisable)
@@ -844,9 +836,7 @@ namespace OC2DIYLevel
             if (__instance.GetType() == typeof(ClientTriggerZone))
             {
                 var message = (TriggerZoneMessage)serialisable;
-                typeof(ClientTriggerZone)
-                    .GetField("m_occupied", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                    .SetValue(__instance, message.m_occupied);
+                fieldInfo_ClientTriggerZone_m_occupied.SetValue(__instance, message.m_occupied);
             }
         }
 
@@ -855,9 +845,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(ServerTriggerZone), "OnTriggerExit")]
         private static void ServerTriggerZone_Patch(ServerTriggerZone __instance)
         {
-            typeof(ServerTriggerZone)
-                .GetMethod("SyncOccupied", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(__instance, null);
+            ServerTriggerZone_SyncOccupied(__instance);
         }
 
         [HarmonyPrefix]
@@ -1087,17 +1075,16 @@ namespace OC2DIYLevel
             return false;
         }
 
-        private static readonly FieldInfo fieldInfo_ServerFlowControllerBase_m_State = typeof(ServerFlowControllerBase).GetField("m_State", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic);
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerFlowControllerBase), "UpdateSynchronising")]
-        private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance)
+        private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance,
+            ref GameState ___m_State)
         {
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            GameState state = (GameState)fieldInfo_ServerFlowControllerBase_m_State.GetValue(__instance);
-            if (state == GameState.RunLevelOutro)
+            if (___m_State == GameState.RunLevelOutro)
             {
                 if (UserSystemUtils.AreAllUsersInGameState(ServerUserSystem.m_Users, GameState.RanLevelOutro))
                 {
@@ -1107,9 +1094,7 @@ namespace OC2DIYLevel
                         .Invoke(__instance, parameters);
                     if (nextScene == "StartScreen")
                     {
-                        typeof(ServerFlowControllerBase)
-                            .GetField("m_State", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                            .SetValue(__instance, GameState.RanLevelOutro);
+                        ___m_State = GameState.RanLevelOutro;
                         MultiplayerController multiplayerController = GameUtils.RequireManager<MultiplayerController>();
                         multiplayerController.StopSynchronisation();
 
@@ -1189,7 +1174,8 @@ namespace OC2DIYLevel
         
         [HarmonyPrefix]
         [HarmonyPatch(typeof(SaveSlotElement), "ServerLoadCampaign")]
-        private static bool SaveSlotElement_ServerLoadCampaign_Patch(SaveSlotElement __instance, GameSession session)
+        private static bool SaveSlotElement_ServerLoadCampaign_Patch(SaveSlotElement __instance, GameSession session,
+            ref bool ___m_bTriggeredLoad)
         {
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             if (session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
@@ -1199,9 +1185,7 @@ namespace OC2DIYLevel
             {
                 T17FrontendFlow.Instance.HideWaitingForPlayers();
             }
-            __instance.GetType()
-                .GetField("m_bTriggeredLoad", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(__instance, true);
+            ___m_bTriggeredLoad = true;
             return false;
         }
 
@@ -1320,11 +1304,10 @@ namespace OC2DIYLevel
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientFryingContentsCosmeticDecisions), "StartSynchronising")]
-        private static void ClientFryingContentsCosmeticDecisions_StartSynchronising_Patch(ClientFryingContentsCosmeticDecisions __instance)
+        private static void ClientFryingContentsCosmeticDecisions_StartSynchronising_Patch(ClientFryingContentsCosmeticDecisions __instance,
+            ref Renderer ___m_renderer)
         {
-            typeof(ClientFryingContentsCosmeticDecisions)
-                .GetField("m_renderer", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(__instance, __instance.gameObject.RequireComponentRecursive<Renderer>());
+            ___m_renderer = __instance.gameObject.RequireComponentRecursive<Renderer>();
         }
 
         [HarmonyPrefix]
@@ -1390,7 +1373,8 @@ namespace OC2DIYLevel
 
         [HarmonyPrefix]
         [HarmonyPatch(typeof(AssetBundleManager), "LoadDependencies")]
-        private static bool AssetBundleManager_LoadDependencies_Patch(string assetBundleName, bool async)
+        private static bool AssetBundleManager_LoadDependencies_Patch(string assetBundleName, bool async,
+            AssetBundleManifest ___m_AssetBundleManifest, Dictionary<string, string[]> ___m_Dependencies)
         {
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
@@ -1399,19 +1383,13 @@ namespace OC2DIYLevel
                 if (index != -1)
                 {
                     string[] dependencies = kv.Value.levelInfos[index].dependencies;
-                    AssetBundleManifest m_AssetBundleManifest = (AssetBundleManifest)typeof(AssetBundleManager)
-                        .GetField("m_AssetBundleManifest", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                        .GetValue(null);
-                    Dictionary<string, string[]> m_Dependencies = (Dictionary<string, string[]>)typeof(AssetBundleManager)
-                        .GetField("m_Dependencies", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                        .GetValue(null);
                     string[] allDependencies = dependencies
-                        .SelectMany(x => m_AssetBundleManifest.GetAllDependencies(x))
+                        .SelectMany(x => ___m_AssetBundleManifest.GetAllDependencies(x))
                         .Concat(dependencies)
                         .Distinct().ToArray();
-                    if (!m_Dependencies.ContainsKey(assetBundleName))
+                    if (!___m_Dependencies.ContainsKey(assetBundleName))
                     {
-                        m_Dependencies.Add(assetBundleName, allDependencies);
+                        ___m_Dependencies.Add(assetBundleName, allDependencies);
                     }
                     for (int j = 0; j < allDependencies.Length; j++)
                     {
@@ -1593,17 +1571,45 @@ namespace OC2DIYLevel
             List<ReversePatchPair> patches = new List<ReversePatchPair>
             {
                 new ReversePatchPair(
+                    AccessTools.Method(typeof(AssembledNodeTransfer), "GetRecookFromNode"),
+                    AccessTools.Method(typeof(ReversePatch), nameof(AssembledNodeTransfer_GetRecookFromNode))),
+                new ReversePatchPair(
+                    AccessTools.Method(typeof(BurgerBunCosmeticDecisions), "GetBurgerPrefab"),
+                    AccessTools.Method(typeof(ReversePatch), nameof(BurgerBunCosmeticDecisions_GetBurgerPrefab))),
+                new ReversePatchPair(
+                    AccessTools.Method(typeof(ServerTriggerZone), "SyncOccupied"),
+                    AccessTools.Method(typeof(ReversePatch), nameof(ServerTriggerZone_SyncOccupied))),
+                new ReversePatchPair(
                     AccessTools.Method(typeof(ServerPreparationContainer), "GetOrderDefinitionOfCarriedItem"),
-                    AccessTools.Method(typeof(ReversePatch), "ServerPreparationContainer_GetOrderDefinitionOfCarriedItem")),
+                    AccessTools.Method(typeof(ReversePatch), nameof(ServerPreparationContainer_GetOrderDefinitionOfCarriedItem))),
             };
 
             foreach (var patch in patches)
             {
                 harmony.CreateReversePatcher(patch.Original, patch.Stub).Patch();
-                DIYLevelPlugin.Log("Reverse Patched: " + patch.Original.FullDescription());
+                DIYLevelPlugin.Log("Reverse Patched: " + patch.Original.FullDescription() + " -> " +patch.Stub.FullDescription());
             }
         }
 
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static AssembledDefinitionNode[] AssembledNodeTransfer_GetRecookFromNode(CookedCompositeAssembledNode _cookednode, out float _progress)
+        {
+            throw new NotImplementedException("It should be replaced by Harmony");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static GameObject BurgerBunCosmeticDecisions_GetBurgerPrefab(BurgerBunCosmeticDecisions instance, AssembledDefinitionNode _providedNode)
+        {
+            throw new NotImplementedException("It should be replaced by Harmony");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void ServerTriggerZone_SyncOccupied(ServerTriggerZone instance)
+        {
+            throw new NotImplementedException("It should be replaced by Harmony");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public static AssembledDefinitionNode[] ServerPreparationContainer_GetOrderDefinitionOfCarriedItem(
             ServerPreparationContainer instance, GameObject _carriedItem)
         {
