@@ -227,18 +227,21 @@ namespace OC2DIYLevel
 
         public static GameObject LoadAsset(PseudoPrefabSO pseudoPrefabSO)
         {
-            AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
-            return bundle.LoadAsset<GameObject>(pseudoPrefabSO.assetPath);
+            return LoadAsset<GameObject>(pseudoPrefabSO);
         }
 
         public static T LoadAsset<T>(PseudoPrefabSO pseudoPrefabSO) where T : UnityEngine.Object
         {
+            if (pseudoPrefabSO.asset != null && pseudoPrefabSO.asset is T)
+                return pseudoPrefabSO.asset as T;
             AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
             return bundle.LoadAsset<T>(pseudoPrefabSO.assetPath);
         }
 
         public static Sprite LoadSpriteSubAsset(PseudoPrefabSO pseudoPrefabSO)
         {
+            if (pseudoPrefabSO.asset != null && pseudoPrefabSO.asset is Sprite)
+                return pseudoPrefabSO.asset as Sprite;
             AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
             var sprite = bundle.LoadAssetWithSubAssets<Sprite>(pseudoPrefabSO.assetPath);
             return sprite.Length > 0 ? sprite[0] : null;
@@ -246,6 +249,8 @@ namespace OC2DIYLevel
 
         public static Mesh LoadMeshSubAsset(PseudoPrefabSO pseudoPrefabSO)
         {
+            if (pseudoPrefabSO.asset != null && pseudoPrefabSO.asset is Mesh)
+                return pseudoPrefabSO.asset as Mesh;
             AssetBundle bundle = GetAssetBundle(pseudoPrefabSO.bundleName);
             var mesh = bundle.LoadAssetWithSubAssets<Mesh>(pseudoPrefabSO.assetPath);
             return mesh.Length > 0 ? mesh[0] : null;

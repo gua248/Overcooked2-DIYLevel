@@ -1337,6 +1337,13 @@ namespace OC2DIYLevel
         }
 
         [HarmonyPostfix]
+        [HarmonyPatch(typeof(SetupCustomIngredientStub), "Awake")]
+        private static void SetupCustomIngredientStub_Awake_Patch(SetupCustomIngredientStub __instance)
+        {
+            __instance.gameObject.AddComponent<SetupCustomIngredient>();
+        }
+
+        [HarmonyPostfix]
         [HarmonyPatch(typeof(PseudoPrefabManagerStub), "Awake")]
         private static void PseudoPrefabManagerStub_Awake_Patch(PseudoPrefabManagerStub __instance)
         {

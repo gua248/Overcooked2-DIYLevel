@@ -147,6 +147,7 @@
     <Compile Include="LevelEditor\RecipeWidgetTileFollow.cs" />
     <Compile Include="LevelEditor\RuntimePrefabManager.cs" />
     <Compile Include="LevelEditor\SetupCannon.cs" />
+    <Compile Include="LevelEditor\SetupCustomIngredient.cs" />
     <Compile Include="LevelEditor\SetupCustomPrefab.cs" />
     <Compile Include="LevelEditor\SetupPushableObject.cs" />
     <Compile Include="Patch.cs" />
