@@ -51,6 +51,26 @@ namespace OC2DIYLevel
                 HandleSpecificPrefabs(specificPseudoPrefabTag.prefabTag);
             }
 
+            DestroyComponentOfChildStub destroyComponentOfChildStub = GetComponent<DestroyComponentOfChildStub>();
+            if (destroyComponentOfChildStub != null && !destroyComponentOfChildStub.componentNames.IsEmpty())
+            {
+                foreach (string typeName in destroyComponentOfChildStub.componentNames)
+                {
+                    if (string.IsNullOrEmpty(typeName))
+                        continue;
+                    Type type = Type.GetType(typeName);
+                    if (type == null || !typeof(Component).IsAssignableFrom(type))
+                    {
+                        DIYLevelPlugin.Log("can't find component type: " + typeName);
+                        continue;
+                    }
+                    foreach (Component component in childGameObject.GetComponents(type))
+                    {
+                        DestroyImmediate(component);
+                    }
+                }
+            }
+
             Setup();
         }
 
