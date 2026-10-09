@@ -199,6 +199,9 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<SetupPushableObject>();
                 else if (stub.GetType() == typeof(SetupCannonStub))
                     stub.gameObject.AddComponent<SetupCannon>();
+                // SetupCustomIngredient is added in its Awake (patch of SetupCustomIngredientStub.Awake)
+                else if (stub.GetType() == typeof(SetupCustomCounterStub))
+                    stub.gameObject.AddComponent<SetupCustomCounter>();
             }
 
             foreach (var stub in stubs)
