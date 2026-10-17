@@ -1337,10 +1337,19 @@ namespace OC2DIYLevel
         }
 
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(SetupCustomIngredientStub), "Awake")]
-        private static void SetupCustomIngredientStub_Awake_Patch(SetupCustomIngredientStub __instance)
+        [HarmonyPatch(typeof(SetupCustomPrefabStub), "Awake")]
+        private static void SetupCustomPrefabStub_Awake_Patch(SetupCustomPrefabStub __instance)
         {
-            __instance.gameObject.AddComponent<SetupCustomIngredient>();
+            if (__instance.GetType() == typeof(SetupCustomCounterStub))
+                __instance.gameObject.AddComponent<SetupCustomCounter>();
+            else if (__instance.GetType() == typeof(SetupCustomIngredientStub))
+                __instance.gameObject.AddComponent<SetupCustomIngredient>();
+            else if (__instance.GetType() == typeof(SetupCustomSinkStub))
+                __instance.gameObject.AddComponent<SetupCustomSink>();
+            else if (__instance.GetType() == typeof(SetupCustomTrayStub))
+                __instance.gameObject.AddComponent<SetupCustomTray>();
+            else if (__instance.GetType() == typeof(SetupCustomUtensilStub))
+                __instance.gameObject.AddComponent<SetupCustomUtensil>();
         }
 
         [HarmonyPostfix]

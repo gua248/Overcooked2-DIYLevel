@@ -150,6 +150,9 @@
     <Compile Include="LevelEditor\SetupCustomCounter.cs" />
     <Compile Include="LevelEditor\SetupCustomIngredient.cs" />
     <Compile Include="LevelEditor\SetupCustomPrefab.cs" />
+    <Compile Include="LevelEditor\SetupCustomSink.cs" />
+    <Compile Include="LevelEditor\SetupCustomTray.cs" />
+    <Compile Include="LevelEditor\SetupCustomUtensil.cs" />
     <Compile Include="LevelEditor\SetupPushableObject.cs" />
     <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
