@@ -107,9 +107,18 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ClientIngredientSplitter.cs" />
+    <Compile Include="IngredientSplitterMessage.cs" />
     <Compile Include="IngredientSplitterModPlugin.cs" />
-    <Compile Include="Patch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ServerIngredientSplitter.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\OC2DIYLevel.csproj">
+      <Project>{7dc7887a-b5ca-4a15-a92d-867c9e0b187b}</Project>
+      <Name>OC2DIYLevel</Name>
+      <Private>False</Private>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

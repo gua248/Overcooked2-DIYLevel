@@ -199,7 +199,10 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<SetupPushableObject>();
                 else if (stub.GetType() == typeof(SetupCannonStub))
                     stub.gameObject.AddComponent<SetupCannon>();
-                // SetupCustomXXX is added in its Awake (patch of SetupCustomPrefabStub.Awake)
+                // SetupCustomXXX is also added in its Awake (patch of SetupCustomPrefabStub.Awake)
+                // since they could be prefabs to spawn during runtime
+                else if (stub is SetupCustomPrefabStub)
+                    Patch.SetupCustomPrefabStub_Awake_Patch(stub as SetupCustomPrefabStub);
             }
 
             foreach (var stub in stubs)

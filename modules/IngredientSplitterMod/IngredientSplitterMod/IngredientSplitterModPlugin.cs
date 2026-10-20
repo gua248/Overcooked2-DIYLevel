@@ -19,11 +19,11 @@ namespace OC2DIYLevel.Modules.IngredientSplitterMod
         {
             pluginInstance = this;
             patcher = new Harmony("dev.gua.overcooked.diylevel.ingredientsplittermod");
-            patcher.PatchAll(typeof(Patch));
-            //ServerMessengerPatch.Patch(patcher);
-            //ReversePatch.Patch(patcher);
+            //patcher.PatchAll(typeof(Patch));
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
+
+            ClientIngredientSplitter.RegisterModule();
         }
 
         void Update()

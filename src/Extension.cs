@@ -5,10 +5,34 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using Team17.Online.Multiplayer;
+using Team17.Online.Multiplayer.Messaging;
 
 
 namespace OC2DIYLevel.Extension
 {
+    public static class MailboxPublicizer
+    {
+        private static FieldInfo fieldInfo_Mailbox_Client = AccessTools.Field(AccessTools.TypeByName("Mailbox"), "Client");
+        private static MethodInfo methodInfo_Mailbox_RegisterForMessageType = AccessTools.Method(
+            "Mailbox:RegisterForMessageType",
+            new[] { typeof(MessageType), typeof(OrderedMessageReceivedCallback) });
+        private static MethodInfo methodInfo_Mailbox_UnregisterForMessageType = AccessTools.Method(
+            "Mailbox:UnregisterForMessageType",
+            new[] { typeof(MessageType), typeof(OrderedMessageReceivedCallback) });
+
+        public static void Client_RegisterForMessageType(MessageType type, OrderedMessageReceivedCallback func)
+        {
+            object client = fieldInfo_Mailbox_Client.GetValue(null);
+            methodInfo_Mailbox_RegisterForMessageType.Invoke(client, new object[] { MessageType.GameState, new OrderedMessageReceivedCallback(func) });
+        }
+
+        public static void Client_UnregisterForMessageType(MessageType type, OrderedMessageReceivedCallback func)
+        {
+            object client = fieldInfo_Mailbox_Client.GetValue(null);
+            methodInfo_Mailbox_UnregisterForMessageType.Invoke(client, new object[] { MessageType.GameState, new OrderedMessageReceivedCallback(func) });
+        }
+    }
+
     public static class ServerMessengerPublicizer
     {
         private static MethodInfo methodInfo_ServerMessenger_LoadLevel_Index = AccessTools.Method(

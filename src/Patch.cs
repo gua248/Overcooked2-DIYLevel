@@ -1338,17 +1338,22 @@ namespace OC2DIYLevel
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(SetupCustomPrefabStub), "Awake")]
-        private static void SetupCustomPrefabStub_Awake_Patch(SetupCustomPrefabStub __instance)
+        public static void SetupCustomPrefabStub_Awake_Patch(SetupCustomPrefabStub __instance)
         {
-            if (__instance.GetType() == typeof(SetupCustomCounterStub))
+            if (__instance.GetType() == typeof(SetupCustomCounterStub) &&
+                __instance.GetComponent<SetupCustomCounter>() == null)
                 __instance.gameObject.AddComponent<SetupCustomCounter>();
-            else if (__instance.GetType() == typeof(SetupCustomIngredientStub))
+            else if (__instance.GetType() == typeof(SetupCustomIngredientStub) &&
+                __instance.GetComponent<SetupCustomIngredient>() == null)
                 __instance.gameObject.AddComponent<SetupCustomIngredient>();
-            else if (__instance.GetType() == typeof(SetupCustomSinkStub))
+            else if (__instance.GetType() == typeof(SetupCustomSinkStub) &&
+                __instance.GetComponent<SetupCustomSink>() == null)
                 __instance.gameObject.AddComponent<SetupCustomSink>();
-            else if (__instance.GetType() == typeof(SetupCustomTrayStub))
+            else if (__instance.GetType() == typeof(SetupCustomTrayStub) &&
+                __instance.GetComponent<SetupCustomTray>() == null)
                 __instance.gameObject.AddComponent<SetupCustomTray>();
-            else if (__instance.GetType() == typeof(SetupCustomUtensilStub))
+            else if (__instance.GetType() == typeof(SetupCustomUtensilStub) &&
+                __instance.GetComponent<SetupCustomUtensil>() == null)
                 __instance.gameObject.AddComponent<SetupCustomUtensil>();
         }
 

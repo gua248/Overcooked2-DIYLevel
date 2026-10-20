@@ -2,6 +2,7 @@
 using HarmonyLib;
 using InControl;
 using OC2DIYLevel.CustomArcade;
+using OC2DIYLevel.Modules;
 using System.Collections;
 using UnityEngine;
 
@@ -23,7 +24,12 @@ namespace OC2DIYLevel
             patcher.PatchAll(typeof(Patch));
             ServerMessengerPatch.Patch(patcher);
             ReversePatch.Patch(patcher);
+
             patcher.PatchAll(typeof(CustomArcade.Patch));
+
+            patcher.PatchAll(typeof(Modules.Patch));
+            MultiplayerControllerPatch.Patch(patcher);
+            
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
         }
