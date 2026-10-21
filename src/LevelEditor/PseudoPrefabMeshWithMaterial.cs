@@ -4,8 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-
-namespace LevelEditor
+namespace OC2DIYLevel
 {
     public class PseudoPrefabMeshWithMaterial : PseudoPrefab
     {
