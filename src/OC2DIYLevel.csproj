@@ -108,6 +108,7 @@
     <Compile Include="CustomArcade\SteamLobbyGUI.cs" />
     <Compile Include="CustomArcade\SteamLobbyManager.cs" />
     <Compile Include="LevelEditor\FollowPseudoPlayer.cs" />
+    <Compile Include="LevelEditor\LocalizationParser.cs" />
     <Compile Include="LevelEditor\MultiCookingStationTypes.cs" />
     <Compile Include="LevelEditor\PseudoParticleSystem.cs" />
     <Compile Include="LevelEditor\PseudoPrefabAutoWorkstation.cs" />

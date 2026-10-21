@@ -22,6 +22,13 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(T17Text), "SetNewLocalizationTag")]
+        private static void T17Text_SetNewLocalizationTag_Patch(ref string newTag)
+        {
+            newTag = LocalizationParser.ParseText(newTag);
+        }
+
         // fix: allow transferring cooked food of 2+ ingredients to PreparationContainer
         [HarmonyPrefix]
         [HarmonyPatch(typeof(PreparationContainer), "GetOrderDefinitionOfCarriedItem")]
