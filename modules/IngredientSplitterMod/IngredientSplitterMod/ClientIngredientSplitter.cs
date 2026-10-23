@@ -20,6 +20,8 @@ namespace OC2DIYLevel.Modules.IngredientSplitterMod
         private ButtonHoverIcon tutorialUI;
         private List<ClientPlayerAttachmentCarrier> localPlayerCarriers;
 
+        private CookingUIController cntUI;
+
         public Serialisable GetSerialisable()
         {
             return message;
@@ -47,6 +49,14 @@ namespace OC2DIYLevel.Modules.IngredientSplitterMod
             inputAssembledNode = RecipeHelper.GetOrderDefinitionNodeCustomRecipe(splitter.inputRecipe).Simpilfy();
             outputAssembledNode = RecipeHelper.GetIngredientOrderNode(splitter.outputPrefab).Simpilfy();
             ingredientCnt = 0;
+
+            GameObject uiPrefab = PseudoPrefabManager.LoadAsset(splitter.cookingUISO);
+            GameObject ui = GameUtils.InstantiateUIController(uiPrefab, "HoverIconCanvas");
+            cntUI = ui.GetComponent<CookingUIController>();
+            cntUI.SetFollowTransform(NetworkUtils.FindVisualRoot(gameObject), Vector3.zero);
+            cntUI.SetFollowOffset(splitter.uiPrefabOffset);
+            cntUI.SetState(CookingUIController.State.Progressing);
+
             UpdateVisuals();
 
             MailboxPublicizer.Client_RegisterForMessageType(MessageType.GameState, new OrderedMessageReceivedCallback(OnGameStateChanged));
@@ -176,6 +186,9 @@ namespace OC2DIYLevel.Modules.IngredientSplitterMod
                         splitter.ingredientModels[k].gameObject.SetActive(true);
                 }
             }
+
+            cntUI.gameObject.SetActive(gameObject.activeInHierarchy);
+            cntUI.SetProgress((float)ingredientCnt / splitter.capacity);
         }
 
         private void UpdateTutorialVisibility(GameObject before, GameObject after)

@@ -191,6 +191,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<FloatingObjectShake>();
                 else if (stub.GetType() == typeof(FollowPseudoPlayerStub))
                     stub.gameObject.AddComponent<FollowPseudoPlayer>();
+                else if (stub.GetType() == typeof(TutorialRecipeGUIStub))
+                    stub.gameObject.AddComponent<TutorialRecipeGUI>();
 
                 else if (stub.GetType() == typeof(PseudoParticleSystemStub))
                     stub.gameObject.AddComponent<PseudoParticleSystem>();

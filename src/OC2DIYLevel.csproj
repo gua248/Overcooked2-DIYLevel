@@ -154,6 +154,7 @@
     <Compile Include="LevelEditor\SetupCustomTray.cs" />
     <Compile Include="LevelEditor\SetupCustomUtensil.cs" />
     <Compile Include="LevelEditor\SetupPushableObject.cs" />
+    <Compile Include="LevelEditor\TutorialRecipeGUI.cs" />
     <Compile Include="Modules\IModEntityClient.cs" />
     <Compile Include="Modules\ModuleManager.cs" />
     <Compile Include="Modules\Patch.cs" />
