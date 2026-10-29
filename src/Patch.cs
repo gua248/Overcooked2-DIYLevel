@@ -782,6 +782,23 @@ namespace OC2DIYLevel
         }
 
         [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ClientTrayCosmeticDecisions), "OnOrderCompositionChanged")]
+        private static IEnumerable<CodeInstruction> ClientTrayCosmeticDecisions_OnOrderCompositionChanged_Patch(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+            codes.InsertRange(62, new[]
+            {
+                new CodeInstruction(OpCodes.Ldarg_0),
+                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(ClientTrayCosmeticDecisions), "m_containers")),
+                new CodeInstruction(OpCodes.Ldloc_1),
+                new CodeInstruction(OpCodes.Ldelem_Ref),
+                new CodeInstruction(OpCodes.Ldc_I4_1),
+                new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(GameObject), "SetActive", new[] { typeof(bool) })),
+            });
+            return codes;
+        }
+
+        [HarmonyTranspiler]
         [HarmonyPatch(typeof(ClientCookableContainer), "StartSynchronising")]
         private static IEnumerable<CodeInstruction> ClientCookableContainer_StartSynchronising_Patch(IEnumerable<CodeInstruction> instructions)
         {
