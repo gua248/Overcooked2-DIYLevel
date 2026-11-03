@@ -47,6 +47,7 @@ namespace OC2DIYLevel
             UIUtils.Init();
             SteamLobbyManager.Init();
             CustomArcadeEntryUI.Init();
+            CustomRecipeOptionalRegister.Init();
         }
 
         void OnGUI()
