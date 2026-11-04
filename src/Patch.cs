@@ -22,6 +22,22 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: allow placing composite food onto a non-empty slot of a tray
+        // called in ServerTray/ClientTray.GetIngredientContents
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(Plate), "GetOrderComposition")]
+        private static void Plate_GetOrderComposition_Patch(Plate __instance, ref AssembledDefinitionNode[] _contents)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (__instance is Tray &&
+                _contents.Length >= 1 &&
+                _contents[_contents.Length - 1].GetType() == typeof(CompositeAssembledNode))
+            {
+                CompositeAssembledNode node = _contents[_contents.Length - 1] as CompositeAssembledNode;
+                _contents = _contents.Take(_contents.Length - 1).Concat(node.m_composition).ToArray();
+            }
+        }
+
         [HarmonyPrefix]
         [HarmonyPatch(typeof(T17Text), "SetNewLocalizationTag")]
         private static void T17Text_SetNewLocalizationTag_Patch(ref string newTag)
