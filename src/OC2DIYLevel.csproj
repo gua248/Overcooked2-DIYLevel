@@ -111,6 +111,7 @@
     <Compile Include="LevelEditor\CustomRecipeOptionalImpl.cs" />
     <Compile Include="LevelEditor\CustomRecipeOptionalPizzaImpl.cs" />
     <Compile Include="LevelEditor\CustomRecipeOptionalRegister.cs" />
+    <Compile Include="LevelEditor\CustomRecipeOptionalSandwichImpl.cs" />
     <Compile Include="LevelEditor\FollowPseudoPlayer.cs" />
     <Compile Include="LevelEditor\LocalizationParser.cs" />
     <Compile Include="LevelEditor\MultiCookingStationTypes.cs" />
@@ -158,6 +159,7 @@
     <Compile Include="LevelEditor\SetupCustomTray.cs" />
     <Compile Include="LevelEditor\SetupCustomUtensil.cs" />
     <Compile Include="LevelEditor\SetupPushableObject.cs" />
+    <Compile Include="LevelEditor\ToastCosmeticDecisions.cs" />
     <Compile Include="LevelEditor\TutorialRecipeGUI.cs" />
     <Compile Include="Modules\IModEntityClient.cs" />
     <Compile Include="Modules\ModuleManager.cs" />

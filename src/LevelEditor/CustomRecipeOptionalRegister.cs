@@ -13,9 +13,9 @@ namespace OC2DIYLevel
 
         public static void Init()
         {
-            impls.Clear();
             CustomRecipeOptionalBurgerImpl.Register();
             CustomRecipeOptionalPizzaImpl.Register();
+            CustomRecipeOptionalSandwichImpl.Register();
         }
 
         public static void Register<T, TImpl>()
