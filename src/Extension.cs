@@ -23,13 +23,13 @@ namespace OC2DIYLevel.Extension
         public static void Client_RegisterForMessageType(MessageType type, OrderedMessageReceivedCallback func)
         {
             object client = fieldInfo_Mailbox_Client.GetValue(null);
-            methodInfo_Mailbox_RegisterForMessageType.Invoke(client, new object[] { MessageType.GameState, new OrderedMessageReceivedCallback(func) });
+            methodInfo_Mailbox_RegisterForMessageType.Invoke(client, new object[] { type, func });
         }
 
         public static void Client_UnregisterForMessageType(MessageType type, OrderedMessageReceivedCallback func)
         {
             object client = fieldInfo_Mailbox_Client.GetValue(null);
-            methodInfo_Mailbox_UnregisterForMessageType.Invoke(client, new object[] { MessageType.GameState, new OrderedMessageReceivedCallback(func) });
+            methodInfo_Mailbox_UnregisterForMessageType.Invoke(client, new object[] { type, func });
         }
     }
 
