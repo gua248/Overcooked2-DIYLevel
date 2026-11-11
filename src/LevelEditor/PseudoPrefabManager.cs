@@ -35,7 +35,7 @@ namespace OC2DIYLevel
             }
 
             editedMaterials.Clear();
-
+            CustomRecipeOptionalRegister.BuildMaxCompositionDict(stub.levelInfo);
             ResetAllPseudoPrefabs();
         }
 

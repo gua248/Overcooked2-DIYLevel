@@ -22,6 +22,72 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // fix: ensure capacity limit on plated preparation container food
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(GameUtils), "GetOrderPlatingPrefab",
+            new Type[] { typeof(AssembledDefinitionNode), typeof(PlatingStepData) })]
+        private static void GameUtils_GetOrderPlatingPrefab_Patch(ref GameObject __result, int ___s_LastMatchedOrderIndex,
+            AssembledDefinitionNode _node)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (__result == null) return;
+
+            OrderDefinitionNode[] allOrderNodes = GameUtils_GetAllOrderNodes();
+            AssembledDefinitionNode simpleNode = _node.Simpilfy();
+            int capacity = CustomRecipeOptionalRegister.GetMaxComposition(allOrderNodes[___s_LastMatchedOrderIndex]);
+            if (capacity > 0)
+            {
+                CompositeAssembledNode compositeAssembledNode = simpleNode as CompositeAssembledNode;
+                if (compositeAssembledNode != null && compositeAssembledNode.m_composition.Length > capacity)
+                {
+                    __result = null;
+                    return;
+                }
+            }
+        }
+
+        [HarmonyTranspiler]
+        [HarmonyPatch(
+            typeof(ClientTray.TrayIngredientContainerAdapter), MethodType.Constructor,
+            new Type[]
+            {
+                typeof(ClientIngredientContainer),
+                typeof(IIngredientContents),
+                typeof(OrderToPrefabLookup),
+                typeof(bool),
+                typeof(Tray)
+            })]
+        [HarmonyPatch(
+            typeof(ServerTray.TrayIngredientContainerAdapter), MethodType.Constructor,
+            new Type[]
+            {
+                typeof(ServerIngredientContainer),
+                typeof(IIngredientContents),
+                typeof(OrderToPrefabLookup),
+                typeof(bool),
+                typeof(Tray)
+            })]
+        private static IEnumerable<CodeInstruction> TrayIngredientContainerAdapter_Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = new List<CodeInstruction>(instructions);
+
+            codes[55].opcode = OpCodes.Ldloc_0;
+            codes[55].operand = null;
+
+            codes[56].opcode = OpCodes.Call;
+            codes[56].operand = AccessTools.Method(typeof(Patch), "HasNonMatch");
+
+            // 删除原 57–60，保留原 61 的 brfalse。
+            codes.RemoveRange(57, 4);
+
+            return codes;
+        }
+
+        private static bool HasNonMatch(AssembledDefinitionNode composition, List<OrderContentRestriction> contentRestrictions)
+        {
+            return !contentRestrictions.Any(x => AssembledDefinitionNode.Matching(composition, x.m_content));
+        }
+
         // fix: allow placing composite food onto a non-empty slot of a tray
         // called in ServerTray/ClientTray.GetIngredientContents
         [HarmonyPrefix]
@@ -1632,6 +1698,9 @@ namespace OC2DIYLevel
             List<ReversePatchPair> patches = new List<ReversePatchPair>
             {
                 new ReversePatchPair(
+                    AccessTools.Method(typeof(GameUtils), "GetAllOrderNodes"),
+                    AccessTools.Method(typeof(ReversePatch), nameof(GameUtils_GetAllOrderNodes))),
+                new ReversePatchPair(
                     AccessTools.Method(typeof(AssembledNodeTransfer), "GetRecookFromNode"),
                     AccessTools.Method(typeof(ReversePatch), nameof(AssembledNodeTransfer_GetRecookFromNode))),
                 new ReversePatchPair(
@@ -1650,6 +1719,12 @@ namespace OC2DIYLevel
                 harmony.CreateReversePatcher(patch.Original, patch.Stub).Patch();
                 DIYLevelPlugin.Log("Reverse Patched: " + patch.Original.FullDescription() + " -> " +patch.Stub.FullDescription());
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static OrderDefinitionNode[] GameUtils_GetAllOrderNodes()
+        {
+            throw new NotImplementedException("It should be replaced by Harmony");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
