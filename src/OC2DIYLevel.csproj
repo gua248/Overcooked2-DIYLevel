@@ -123,6 +123,7 @@
     <Compile Include="LevelEditor\PseudoPrefabLockable.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabReplaceMaterial.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabServingStationHorde.cs" />
     <Compile Include="LevelEditor\PseudoPrefabSwitch.cs" />
     <Compile Include="LevelEditor\DIYLevelSaveManager.cs" />
     <Compile Include="LevelEditor\FloatingObjectShake.cs" />

@@ -202,6 +202,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabAutoWorkstation>();
                 else if (stub.GetType() == typeof(PseudoPrefabLockableStub))
                     stub.gameObject.AddComponent<PseudoPrefabLockable>();
+                else if (stub.GetType() == typeof(PseudoPrefabServingStationHordeStub))
+                    stub.gameObject.AddComponent<PseudoPrefabServingStationHorde>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();
