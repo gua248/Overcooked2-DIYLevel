@@ -1,4 +1,5 @@
 ﻿using AssetBundles;
+using GameModes.Horde;
 using LevelEditorStub;
 using System;
 using System.Collections.Generic;
@@ -58,16 +59,29 @@ namespace OC2DIYLevel
             m_data.ReadyUIPrefab = LoadAsset(stub.ReadySO);
             m_data.TutorialPopup.Prefab = LoadAsset(stub.TutorialSplashSO);
 
-            component = stub.FlowManagerGO.GetComponent<KitchenFlowControllerBase>();
-            (component as KitchenFlowControllerBase).m_maxOrdersAllowed = stub.levelInfo.maxOrderCount;
+            component = stub.FlowManagerGO.GetComponent<FlowControllerBase>();
+            if (component is KitchenFlowControllerBase)
+            {
+                KitchenFlowControllerBase kitchenFlowControllerBase = component as KitchenFlowControllerBase;
+                kitchenFlowControllerBase.m_maxOrdersAllowed = stub.levelInfo.maxOrderCount;
+            }
+            if (component is HordeFlowController)
+            {
+                HordeFlowController hordeFlowController = component as HordeFlowController;
+                hordeFlowController.m_uiPrefab = LoadAsset(stub.hordeModeUISO);
+                hordeFlowController.m_waveNumberUIPrefab = LoadAsset(stub.hordeWaveNumberUISO);
+            }
 
-            component = stub.RecipeUIGO.GetComponent<RecipeFlowGUI>();
-            component.GetType()
-                .GetField("m_recipeWidgetPrefab", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(component, LoadAsset(stub.RecipeUISO).GetComponent<RecipeWidgetUIController>());
-            component.GetType()
-                .GetField("m_maxOrdersAllowed", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(component, stub.levelInfo.maxOrderCount);
+            if (stub.RecipeUIGO != null)
+            {
+                component = stub.RecipeUIGO.GetComponent<RecipeFlowGUI>();
+                component.GetType()
+                    .GetField("m_recipeWidgetPrefab", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .SetValue(component, LoadAsset(stub.RecipeUISO).GetComponent<RecipeWidgetUIController>());
+                component.GetType()
+                    .GetField("m_maxOrdersAllowed", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                    .SetValue(component, stub.levelInfo.maxOrderCount);
+            }
 
             component = stub.AudioManagerGO.GetComponent<CampaignAudioManager>();
             (component as AudioManager).m_audioMixer = GameUtils.GetGameMetaEnvironment().RequestComponent<ManagerDirectory>().RequestManager<AudioManager>().m_audioMixer;
@@ -186,6 +200,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabHeatedOven>();
                 else if (stub.GetType() == typeof(PseudoPrefabAutoWorkstationStub))
                     stub.gameObject.AddComponent<PseudoPrefabAutoWorkstation>();
+                else if (stub.GetType() == typeof(PseudoPrefabLockableStub))
+                    stub.gameObject.AddComponent<PseudoPrefabLockable>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();
