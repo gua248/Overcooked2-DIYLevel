@@ -142,9 +142,12 @@ namespace OC2DIYLevel
                 .GetField("m_bootstrapConfig", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(component, LevelConfigSetup.SetupConfig(stub.configTemplateSO, stub.levelInfo, 4));
 
-            component = stub.KillPlaneGO.GetComponent<RespawnCollider>();
-            if (stub.levelInfo.onDeathEffectSO != null)
-                (component as RespawnCollider).m_onDeathEffect = LoadAsset(stub.levelInfo.onDeathEffectSO);
+            if (stub.KillPlaneGO != null)
+            {
+                component = stub.KillPlaneGO.GetComponent<RespawnCollider>();
+                if (stub.levelInfo.onDeathEffectSO != null)
+                    (component as RespawnCollider).m_onDeathEffect = LoadAsset(stub.levelInfo.onDeathEffectSO);
+            }
         }
 
         public static void ResetAllPseudoPrefabs()
