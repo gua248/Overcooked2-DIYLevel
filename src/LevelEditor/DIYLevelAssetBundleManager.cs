@@ -22,7 +22,8 @@ namespace OC2DIYLevel
         private static AssetBundle commonBundle;
         private static Sprite diyLevelCover;
         private static GameObject diyLevelGameSessionPrefab;
-        private static PseudoPrefabSO configTemplateSO;
+        public static PseudoPrefabSO configTemplateSO;
+        public static PseudoPrefabSO hordeConfigTemplateSO;
 
         public static List<KeyValuePair<string, LevelSetInfoSO>> levelSetInfos;
 
@@ -61,7 +62,17 @@ namespace OC2DIYLevel
             commonBundle = AssetBundle.LoadFromFile(path);
             diyLevelCover = commonBundle.LoadAsset<Sprite>("diylevelcover");
             diyLevelGameSessionPrefab = commonBundle.LoadAsset<GameObject>("DIYLevelGameSession");
-            configTemplateSO = commonBundle.LoadAsset<PseudoPrefabSO>("LevelConfigTemplateSO");
+
+            configTemplateSO = ScriptableObject.CreateInstance<PseudoPrefabSO>();
+            configTemplateSO.name = "LevelConfigTemplateSO";
+            configTemplateSO.prefabName = "LevelConfigTemplate";
+            configTemplateSO.bundleName = "bundle47";
+            configTemplateSO.assetPath = "Assets/Resources/datafile/levelconfigs/overcooked_2/Sushi_1_3_4P.asset";
+            hordeConfigTemplateSO = ScriptableObject.CreateInstance<PseudoPrefabSO>();
+            hordeConfigTemplateSO.name = "HordeLevelConfigTemplateSO";
+            hordeConfigTemplateSO.prefabName = "HordeLevelConfigTemplate";
+            hordeConfigTemplateSO.bundleName = "bundle293";
+            hordeConfigTemplateSO.assetPath = "Assets/downloadablecontent/dlc07/dlc_assets/data/levelconfigs/Battlements_01_4P.asset";
 
             DirectoryInfo rootDir = new DirectoryInfo(rootPath);
             foreach (var commonBundleFile in rootDir.GetFiles("common*"))
@@ -121,7 +132,7 @@ namespace OC2DIYLevel
 
         public static SceneDirectoryData SetupSceneDirectoryData()
         {
-            var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(configTemplateSO, GetAllLevelInfos());
+            var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(GetAllLevelInfos());
             return diyLevelSceneDirectoryData;
         }
 

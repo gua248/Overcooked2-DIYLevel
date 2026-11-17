@@ -30,7 +30,7 @@ namespace OC2DIYLevel
                 GameSession gameSession1 = GameUtils.GetGameSession();
                 typeof(GameProgress)
                     .GetField("m_sceneDirectory", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                    .SetValue(gameSession1.Progress, LevelConfigSetup.SetupSceneDirectoryData(stub.configTemplateSO, new LevelInfoSO[] { stub.levelInfo }));
+                    .SetValue(gameSession1.Progress, LevelConfigSetup.SetupSceneDirectoryData(new LevelInfoSO[] { stub.levelInfo }));
                 var sceneDirectoryVarientEntry = gameSession1.Progress.GetSceneDirectory().Scenes[0].GetSceneVarient(4);
                 gameSession1.LevelSettings = new GameSession.GameLevelSettings() { SceneDirectoryVarientEntry = sceneDirectoryVarientEntry };
             }
@@ -140,7 +140,7 @@ namespace OC2DIYLevel
                 .SetValue(component, LoadAsset(stub.GameMetaEnvironmentSO));
             component.GetType()
                 .GetField("m_bootstrapConfig", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(component, LevelConfigSetup.SetupConfig(stub.configTemplateSO, stub.levelInfo, 4));
+                .SetValue(component, LevelConfigSetup.SetupConfig(stub.levelInfo, 4));
 
             if (stub.KillPlaneGO != null)
             {

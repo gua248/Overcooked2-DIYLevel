@@ -13,8 +13,12 @@ namespace OC2DIYLevel
 {
     public static class LevelConfigSetup
     {
-        public static LevelConfigBase SetupConfig(PseudoPrefabSO configTemplateSO, LevelInfoSO config, int playerCount)
+        public static LevelConfigBase SetupConfig(LevelInfoSO config, int playerCount)
         {
+            PseudoPrefabSO configTemplateSO = 
+                config.levelType == LevelInfoSO.LevelType.Horde ? 
+                DIYLevelAssetBundleManager.hordeConfigTemplateSO : 
+                DIYLevelAssetBundleManager.configTemplateSO;
             LevelConfigBase configTemplate = PseudoPrefabManager.LoadAsset<LevelConfigBase>(configTemplateSO);
             configTemplate = ScriptableObject.Instantiate(configTemplate);
             LevelConfigSetupPerPlayerCountSO configPerPlayerCount = GetConfigPerPlayerCount(config, playerCount);
@@ -244,7 +248,7 @@ namespace OC2DIYLevel
             }[playerCount - 1];
         }
 
-        public static SceneDirectoryData SetupSceneDirectoryData(PseudoPrefabSO configTemplateSO, LevelInfoSO[] levelInfos)
+        public static SceneDirectoryData SetupSceneDirectoryData(LevelInfoSO[] levelInfos)
         {
             SceneDirectoryData diyLevelSceneDirectoryData = ScriptableObject.CreateInstance<SceneDirectoryData>();
             diyLevelSceneDirectoryData.name = "DIYLevelSceneDirectory";
@@ -260,7 +264,7 @@ namespace OC2DIYLevel
                 {
                     var sceneVarients = new SceneDirectoryData.PerPlayerCountDirectoryEntry();
                     sceneVarients.PlayerCount = i + 1;
-                    sceneVarients.LevelConfig = SetupConfig(configTemplateSO, levelInfo, i + 1);
+                    sceneVarients.LevelConfig = SetupConfig(levelInfo, i + 1);
                     sceneVarients.SceneName = levelInfo.sceneName;
                     //sceneVarients.SceneName = string.Format("DIYLevel/{0}/{1}", levelSetInfo.levelSetName, levelInfo.sceneName);
                     sceneVarients.Screenshot = levelInfo.screenshot;
