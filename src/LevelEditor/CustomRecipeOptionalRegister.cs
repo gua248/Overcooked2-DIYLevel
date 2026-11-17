@@ -18,6 +18,7 @@ namespace OC2DIYLevel
             CustomRecipeOptionalBurgerImpl.Register();
             CustomRecipeOptionalPizzaImpl.Register();
             CustomRecipeOptionalSandwichImpl.Register();
+            CustomRecipeOptionalPlatterImpl.Register();
         }
 
         public static void Register<T, TImpl>()
