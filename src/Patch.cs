@@ -22,6 +22,23 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        // feat: support animation on conveyor
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerTriggerAnimationOnConveyor), "StartSynchronising")]
+        [HarmonyPatch(typeof(ClientTriggerAnimationOnConveyor), "StartSynchronising")]
+        private static void TriggerAnimationOnConveyor_StartSynchronising_Patch(
+            Component __instance, ref Animator ___m_animator)
+        {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+            ___m_animator = __instance.GetComponent<Animator>();
+            if (___m_animator == null)
+            {
+                Transform parent = __instance.transform.parent;
+                if (parent != null && parent.GetComponent<PseudoPrefabConveyorStub>() != null)
+                    ___m_animator = parent.GetComponent<Animator>();
+            }
+        }
+
         // fix: ensure capacity limit on plated preparation container food
         [HarmonyPostfix]
         [HarmonyPatch(typeof(GameUtils), "GetOrderPlatingPrefab",
