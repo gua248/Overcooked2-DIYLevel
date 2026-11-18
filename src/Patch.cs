@@ -930,6 +930,8 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(SpawnableEntityCollection), "SpawnEntity")]
         private static void SpawnableEntityCollection_SpawnEntity_Patch(GameObject __result)
         {
+            if (!PseudoPrefabManager.isInCustomLevel) return;
+
             if (__result != null)
                 __result.SetActive(true);
         }
