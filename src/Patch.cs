@@ -29,7 +29,7 @@ namespace OC2DIYLevel
         private static void TriggerAnimationOnConveyor_StartSynchronising_Patch(
             Component __instance, ref Animator ___m_animator)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
             ___m_animator = __instance.GetComponent<Animator>();
             if (___m_animator == null)
             {
@@ -46,7 +46,7 @@ namespace OC2DIYLevel
         private static void GameUtils_GetOrderPlatingPrefab_Patch(ref GameObject __result, int ___s_LastMatchedOrderIndex,
             AssembledDefinitionNode _node)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
             if (__result == null) return;
 
             OrderDefinitionNode[] allOrderNodes = GameUtils_GetAllOrderNodes();
@@ -111,7 +111,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(Plate), "GetOrderComposition")]
         private static void Plate_GetOrderComposition_Patch(Plate __instance, ref AssembledDefinitionNode[] _contents)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
             if (__instance is Tray &&
                 _contents.Length >= 1 &&
                 _contents[_contents.Length - 1].GetType() == typeof(CompositeAssembledNode))
@@ -134,7 +134,7 @@ namespace OC2DIYLevel
         private static bool PreparationContainer_GetOrderDefinitionOfCarriedItem_Patch(
             GameObject _carriedItem, IIngredientContents _itemContainer, ref AssembledDefinitionNode[] __result)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             if (_carriedItem.GetComponent<CookableContainer>() != null)
             {
@@ -155,7 +155,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(ServerPreparationContainer), "HandlePlacement")]
         private static bool ServerPreparationContainer_HandlePlacement_Patch(ServerPreparationContainer __instance, ICarrier _carrier)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             GameObject gameObject = _carrier.InspectCarriedItem();
             AssembledDefinitionNode[] orderDefinitionOfCarriedItem = ServerPreparationContainer_GetOrderDefinitionOfCarriedItem(__instance, gameObject);
@@ -175,7 +175,7 @@ namespace OC2DIYLevel
         private static void RecipeWidgetUIController_OnCreateSubObjects_Patch(RecipeWidgetUIController __instance,
             Animator ___m_widgetAnimator, List<RecipeWidgetTile> ___m_recipeTiles)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
 
             ___m_recipeTiles.Sort(delegate (RecipeWidgetTile _t1, RecipeWidgetTile _t2)
             {
@@ -218,7 +218,7 @@ namespace OC2DIYLevel
         private static bool ServerPreparationContainer_CanTransferToContainer_Patch(IIngredientContents _container, ref bool __result,
             ServerIngredientContainer ___m_itemContainer, PreparationContainer ___m_preparationContainer)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             if (_container as MonoBehaviour != null)
             {
@@ -244,7 +244,7 @@ namespace OC2DIYLevel
         private static bool ServerPreparationContainer_TransferToContainer_Patch(ICarrierPlacement _carrier, IIngredientContents _container, bool _dontRemove,
             ServerIngredientContainer ___m_itemContainer, PreparationContainer ___m_preparationContainer)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             if (_container as MonoBehaviour != null)
             {
@@ -275,7 +275,7 @@ namespace OC2DIYLevel
         private static bool ServerPlate_CanTransferToContainer_Patch(ServerPlate __instance, IIngredientContents _container, ref bool __result,
              ServerIngredientContainer ___m_ingredientContainer)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             bool flag = false;
             if (_container as MonoBehaviour != null)
@@ -311,7 +311,7 @@ namespace OC2DIYLevel
         private static bool ServerPlateStation_GetReturnStation_Patch(ref ServerPlateReturnStation __result, PlatingStepData _plateType,
             ServerPlate ___m_plate, ServerPlateReturnStation[] ___m_serverReturnStations)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             bool isTray = ___m_plate != null && ___m_plate.GetComponent<Tray>() != null;
             int num = ___m_serverReturnStations.FindIndex_Predicate((ServerPlateReturnStation x) =>
@@ -489,7 +489,7 @@ namespace OC2DIYLevel
             new Type[] { typeof(RoundDataBase), typeof(int), typeof(VoidGeneric<OrderID>), typeof(VoidGeneric<OrderID>) })]
         private static void ServerOrderControllerBase_Constructor_Patch(ref int ___m_maxOrdersAllowed)
         {
-            if (!PseudoPrefabManager.isInCustomLevel || PseudoPrefabManager.stub == null) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene || PseudoPrefabManager.stub == null) return;
             ___m_maxOrdersAllowed = PseudoPrefabManager.stub.levelInfo.maxOrderCount;
         }
 
@@ -510,7 +510,7 @@ namespace OC2DIYLevel
 
         private static int GetMinOrderCount()
         {
-            if (!PseudoPrefabManager.isInCustomLevel || PseudoPrefabManager.stub == null) return 2;
+            if (!PseudoPrefabManagerBase.IsInCustomScene || PseudoPrefabManager.stub == null) return 2;
             return PseudoPrefabManager.stub.levelInfo.minOrderCount;
         }
 
@@ -519,7 +519,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(ClientContentsCosmeticDecisions), "GetNewColour")]
         private static void ClientContentsCosmeticDecisions_GetNewColour_Patch(ref AssembledDefinitionNode[] _contents)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
 
             List<IngredientAssembledNode> ingredients = new List<IngredientAssembledNode>();
             foreach (AssembledDefinitionNode node in _contents)
@@ -545,7 +545,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(Plate), "Awake")]
         private static void Plate_Awake_Patch(Plate __instance)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
             IngredientContainer ingredientContainer = __instance.GetComponent<IngredientContainer>();
             if (ingredientContainer != null)
             {
@@ -565,7 +565,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(BurgerBunCosmeticDecisions), "LayoutContents")]
         private static void BurgerBunCosmeticDecisions_LayoutContents_Patch(BurgerBunCosmeticDecisions __instance, CompositeAssembledNode _composite)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
             float height = 0f;
             for (int i = 0; i < _composite.m_composition.Length; i++)
             {
@@ -591,7 +591,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(AssembledNodeTransfer), "CanCombineWithContents")]
         private static bool AssembledNodeTransfer_CanCombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, ref bool __result)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             if (_container as MonoBehaviour != null)
             {
@@ -655,7 +655,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(AssembledNodeTransfer), "CombineWithContents")]
         private static bool AssembledNodeTransfer_CombineWithContents_Patch(AssembledDefinitionNode _ingredientToAdd, IIngredientContents _container, bool _dontUpdate)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
             
             if (_container as MonoBehaviour != null && (_container as MonoBehaviour).gameObject.RequestComponent<ServerMixableContainer>() != null)
             {
@@ -874,7 +874,7 @@ namespace OC2DIYLevel
 
         private static GameObject[] FindGameObjectsWithTagPlayerPatch()
         {
-            GameObject[] array = !PseudoPrefabManager.isInCustomLevel ? 
+            GameObject[] array = !PseudoPrefabManagerBase.IsInCustomScene ? 
                 GameObject.FindGameObjectsWithTag("Player") : gameObjectsWithTagPlayer;
             gameObjectsWithTagPlayer = null;
             return array;
@@ -977,7 +977,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(MixableContainer), "AllowItemPlacement")]
         private static bool MixableContainer_AllowItemPlacement_Patch(MixableContainer __instance, ref bool __result, GameObject _object, PlacementContext _context, OrderDefinitionNode[] _orderDefinitionNodes, bool _overMixed, float _cookingProgress)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             if (_orderDefinitionNodes.IsEmpty() || _overMixed || _cookingProgress != 0f)
             {
@@ -1093,7 +1093,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(CookableContainer), "AllowItemPlacement")]
         private static bool CookableContainer_AllowItemPlacement_Patch(CookableContainer __instance, ref bool __result, GameObject _object, IBaseCookable _iCookingHandler)
         {
-            if (!PseudoPrefabManager.isInCustomLevel) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             if (__instance.m_approvedContentsList == null || _iCookingHandler.IsBurning())
             {

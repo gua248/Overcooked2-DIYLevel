@@ -14,7 +14,9 @@ namespace OC2DIYLevel
         protected PseudoPrefabStub stub;
 
         public GameObject childGameObject;
-        
+
+        protected bool deactivateBeforeInstantiating = false;
+
         private void Awake()
         {
             stub = GetComponent<PseudoPrefabStub>();
@@ -26,7 +28,17 @@ namespace OC2DIYLevel
             ClearChild();
 
             GameObject prefab = PseudoPrefabManagerBase.LoadAsset(stub.pseudoPrefabSO);
-            childGameObject = Instantiate(prefab, transform.position, transform.rotation, transform);
+            if (deactivateBeforeInstantiating)
+            {
+                bool active = prefab.activeSelf;
+                prefab.SetActive(false);
+                childGameObject = Instantiate(prefab, transform.position, transform.rotation, transform);
+                prefab.SetActive(active);
+            }
+            else
+            {
+                childGameObject = Instantiate(prefab, transform.position, transform.rotation, transform);
+            }
             childGameObject.name = stub.pseudoPrefabSO.prefabName;
 
             StaticGridLocation location = childGameObject.GetComponent<StaticGridLocation>();
@@ -72,6 +84,8 @@ namespace OC2DIYLevel
             }
 
             Setup();
+            if (deactivateBeforeInstantiating)
+                childGameObject.SetActive(true);
         }
 
         private void HandleSpecificPrefabs(string tag)

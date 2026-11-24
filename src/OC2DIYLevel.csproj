@@ -153,6 +153,10 @@
     <Compile Include="LevelEditor\PseudoPrefabTerminal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabToggleSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabWorldMapAvatar.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabWorldMapNode.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabWorldMapPath.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabWorldMapTile.cs" />
     <Compile Include="LevelEditor\RecipeHelper.cs" />
     <Compile Include="LevelEditor\RecipeWidgetTileFollow.cs" />
     <Compile Include="LevelEditor\RuntimePrefabManager.cs" />

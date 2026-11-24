@@ -12,6 +12,14 @@ namespace OC2DIYLevel
     {
         public static Dictionary<string, Material> editedMaterials = new Dictionary<string, Material>();
 
+        public static bool IsInCustomScene
+        {
+            get
+            {
+                return PseudoPrefabManager.isInCustomLevel || WorldMapPseudoPrefabManager.isInCustomWorldMap;
+            }
+        }
+
         public static void ResetAllPseudoPrefabs()
         {
             Stub[] stubs = GameObject.FindObjectsOfType<Stub>();
@@ -69,6 +77,14 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabLockable>();
                 else if (stub.GetType() == typeof(PseudoPrefabServingStationHordeStub))
                     stub.gameObject.AddComponent<PseudoPrefabServingStationHorde>();
+                else if (stub.GetType() == typeof(PseudoPrefabWorldMapAvatarStub))
+                    stub.gameObject.AddComponent<PseudoPrefabWorldMapAvatar>();
+                else if (stub.GetType() == typeof(PseudoPrefabWorldMapNodeStub))
+                    stub.gameObject.AddComponent<PseudoPrefabWorldMapNode>();
+                else if (stub.GetType() == typeof(PseudoPrefabWorldMapPathStub))
+                    stub.gameObject.AddComponent<PseudoPrefabWorldMapPath>();
+                else if (stub.GetType() == typeof(PseudoPrefabWorldMapTileStub))
+                    stub.gameObject.AddComponent<PseudoPrefabWorldMapTile>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();
