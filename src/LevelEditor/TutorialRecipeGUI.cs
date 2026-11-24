@@ -20,7 +20,7 @@ namespace OC2DIYLevel
         private void Awake()
         {
             stub = GetComponent<TutorialRecipeGUIStub>();
-            recipeUIPrefab = PseudoPrefabManager.LoadAsset(stub.recipeUIPrefabSO);
+            recipeUIPrefab = PseudoPrefabManagerBase.LoadAsset(stub.recipeUIPrefabSO);
             animator = GetComponent<Animator>();
             MailboxPublicizer.Client_RegisterForMessageType(MessageType.GameState, new OrderedMessageReceivedCallback(OnGameStateChanged));
         }

@@ -123,6 +123,7 @@
     <Compile Include="LevelEditor\PseudoPrefabHeatedOven.cs" />
     <Compile Include="LevelEditor\PseudoPrefabIngredientSpray.cs" />
     <Compile Include="LevelEditor\PseudoPrefabLockable.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabManagerBase.cs" />
     <Compile Include="LevelEditor\PseudoPrefabPressureSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabReplaceMaterial.cs" />
     <Compile Include="LevelEditor\PseudoPrefabServingStationHorde.cs" />
@@ -165,6 +166,7 @@
     <Compile Include="LevelEditor\SetupPushableObject.cs" />
     <Compile Include="LevelEditor\ToastCosmeticDecisions.cs" />
     <Compile Include="LevelEditor\TutorialRecipeGUI.cs" />
+    <Compile Include="LevelEditor\WorldMapPseudoPrefabManager.cs" />
     <Compile Include="Modules\IModEntityClient.cs" />
     <Compile Include="Modules\ModuleManager.cs" />
     <Compile Include="Modules\Patch.cs" />

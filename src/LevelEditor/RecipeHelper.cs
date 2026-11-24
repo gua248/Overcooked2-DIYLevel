@@ -28,7 +28,7 @@ namespace OC2DIYLevel
                 var entry = new RecipeList.Entry();
                 entry.m_weight = 1f; // this is unused in the game
                 entry.m_scoreForMeal = x.score;
-                entry.m_order = PseudoPrefabManager.LoadAsset<OrderDefinitionNode>(x);
+                entry.m_order = PseudoPrefabManagerBase.LoadAsset<OrderDefinitionNode>(x);
                 return entry;
             }
             else if (recipeSO is CustomRecipeSO)
@@ -47,7 +47,7 @@ namespace OC2DIYLevel
         public static OrderDefinitionNode GetOrderDefinitionNode(ScriptableObject recipeSO)
         {
             if (recipeSO is PseudoPrefabSORecipe)
-                return PseudoPrefabManager.LoadAsset<OrderDefinitionNode>(recipeSO as PseudoPrefabSORecipe);
+                return PseudoPrefabManagerBase.LoadAsset<OrderDefinitionNode>(recipeSO as PseudoPrefabSORecipe);
             else if (recipeSO is CustomRecipeSO)
                 return GetOrderDefinitionNodeCustomRecipe(recipeSO as CustomRecipeSO);
             else if (recipeSO is PseudoPrefabSO)
@@ -68,7 +68,7 @@ namespace OC2DIYLevel
                 IngredientOrderNode node = ScriptableObject.CreateInstance<IngredientOrderNode>();
                 node.name = node0.name;
                 node.m_uID = node0.m_uID;
-                node.m_platingStep = customRecipeSO.platingStepSO != null ? PseudoPrefabManager.LoadAsset<PlatingStepData>(customRecipeSO.platingStepSO) : null;
+                node.m_platingStep = customRecipeSO.platingStepSO != null ? PseudoPrefabManagerBase.LoadAsset<PlatingStepData>(customRecipeSO.platingStepSO) : null;
                 node.m_platingPrefab = customRecipeSO.GetModel();
                 node.m_iconSprite = node0.m_iconSprite;
                 node.m_crateLid = node0.m_crateLid;
@@ -81,7 +81,7 @@ namespace OC2DIYLevel
                 ItemOrderNode node = ScriptableObject.CreateInstance<ItemOrderNode>();
                 node.name = node0.name;
                 node.m_uID = node0.m_uID;
-                node.m_platingStep = customRecipeSO.platingStepSO != null ? PseudoPrefabManager.LoadAsset<PlatingStepData>(customRecipeSO.platingStepSO) : null;
+                node.m_platingStep = customRecipeSO.platingStepSO != null ? PseudoPrefabManagerBase.LoadAsset<PlatingStepData>(customRecipeSO.platingStepSO) : null;
                 node.m_platingPrefab = customRecipeSO.GetModel();
                 node.m_iconSprite = node0.m_iconSprite;
                 node.m_crateLid = node0.m_crateLid;
@@ -127,7 +127,7 @@ namespace OC2DIYLevel
             if (customRecipeSO.type == CustomRecipeSO.RecipeType.Cooked)
             {
                 CookedCompositeOrderNode cookedCompositeOrderNode = recipe as CookedCompositeOrderNode;
-                cookedCompositeOrderNode.m_cookingStep = PseudoPrefabManager.LoadAsset<CookingStepData>(customRecipeSO.cookingStepSO);
+                cookedCompositeOrderNode.m_cookingStep = PseudoPrefabManagerBase.LoadAsset<CookingStepData>(customRecipeSO.cookingStepSO);
                 cookedCompositeOrderNode.m_progress = (CookedCompositeOrderNode.CookingProgress)customRecipeSO.cookingProgress;
             }
 
@@ -139,7 +139,7 @@ namespace OC2DIYLevel
 
             recipe.name = customRecipeSO.recipeName;
             recipe.m_uID = customRecipeSO.uID;
-            recipe.m_platingStep = customRecipeSO.platingStepSO != null ? PseudoPrefabManager.LoadAsset<PlatingStepData>(customRecipeSO.platingStepSO) : null;
+            recipe.m_platingStep = customRecipeSO.platingStepSO != null ? PseudoPrefabManagerBase.LoadAsset<PlatingStepData>(customRecipeSO.platingStepSO) : null;
             recipe.m_platingPrefab = customRecipeSO.GetModel();
             return recipe;
         }
@@ -262,7 +262,7 @@ namespace OC2DIYLevel
                         PseudoPrefabSO pseudoPrefabSO = ScriptableObject.CreateInstance<PseudoPrefabSO>();
                         pseudoPrefabSO.bundleName = "bundle18";
                         pseudoPrefabSO.assetPath = "Assets/data/recipedata/cookingstepdata/icons/Mixer.png";
-                        Sprite icon = PseudoPrefabManager.LoadSpriteSubAsset(pseudoPrefabSO);
+                        Sprite icon = PseudoPrefabManagerBase.LoadSpriteSubAsset(pseudoPrefabSO);
                         sprites.Add(icon);
                         UnityEngine.Object.DestroyImmediate(pseudoPrefabSO);
                         cookingStepCount = 1;
@@ -273,7 +273,7 @@ namespace OC2DIYLevel
                         PseudoPrefabSO pseudoPrefabSO = ScriptableObject.CreateInstance<PseudoPrefabSO>();
                         pseudoPrefabSO.bundleName = "bundle158";
                         pseudoPrefabSO.assetPath = "Assets/data/recipedata/cookingstepdata/icons/Blender.png";
-                        Sprite icon = PseudoPrefabManager.LoadSpriteSubAsset(pseudoPrefabSO);
+                        Sprite icon = PseudoPrefabManagerBase.LoadSpriteSubAsset(pseudoPrefabSO);
                         sprites.Add(icon);
                         UnityEngine.Object.DestroyImmediate(pseudoPrefabSO);
                         cookingStepCount = 1;
@@ -310,7 +310,7 @@ namespace OC2DIYLevel
                 if (!models.IsEmpty() && i < models.Length && models[i] != null)
                     return models[i];
                 if (!modelSOs.IsEmpty() && i < modelSOs.Length && modelSOs[i] != null)
-                    return PseudoPrefabManager.LoadAsset(modelSOs[i]);
+                    return PseudoPrefabManagerBase.LoadAsset(modelSOs[i]);
                 int index = oldLookupArray.FindIndex_Predicate(x => x.m_content.Equals(orderDefinitionNodes[i]));
                 if (index >= 0)
                     return oldLookupArray[index].m_prefab;
@@ -353,7 +353,7 @@ namespace OC2DIYLevel
 
         public static IngredientOrderNode GetIngredientOrderNode(PseudoPrefabSO pseudoPrefabSO)
         {
-            UnityEngine.Object prefab = PseudoPrefabManager.LoadAsset<UnityEngine.Object>(pseudoPrefabSO);
+            UnityEngine.Object prefab = PseudoPrefabManagerBase.LoadAsset<UnityEngine.Object>(pseudoPrefabSO);
             IngredientOrderNode ingredientOrderNode = prefab as IngredientOrderNode;
             if (ingredientOrderNode != null)
                 return ingredientOrderNode;
@@ -388,7 +388,7 @@ namespace OC2DIYLevel
 
         public static ItemOrderNode GetItemOrderNode(PseudoPrefabSO pseudoPrefabSO)
         {
-            UnityEngine.Object prefab = PseudoPrefabManager.LoadAsset<UnityEngine.Object>(pseudoPrefabSO);
+            UnityEngine.Object prefab = PseudoPrefabManagerBase.LoadAsset<UnityEngine.Object>(pseudoPrefabSO);
             ItemOrderNode itemOrderNode = prefab as ItemOrderNode;
             if (itemOrderNode != null)
                 return itemOrderNode;
@@ -421,35 +421,35 @@ namespace OC2DIYLevel
 
         public static CookingStepData GetCookingStepData(PseudoPrefabSO pseudoPrefabSO)
         {
-            return PseudoPrefabManager.LoadAsset<CookingStepData>(pseudoPrefabSO);
+            return PseudoPrefabManagerBase.LoadAsset<CookingStepData>(pseudoPrefabSO);
         }
 
         public static GameObject GetModel(this CustomRecipeSO customRecipeSO)
         {
             return
                 customRecipeSO.model != null ? customRecipeSO.model :
-                customRecipeSO.modelSO != null ? PseudoPrefabManager.LoadAsset(customRecipeSO.modelSO) : null;
+                customRecipeSO.modelSO != null ? PseudoPrefabManagerBase.LoadAsset(customRecipeSO.modelSO) : null;
         }
 
         public static Sprite GetIcon(this CustomRecipeSO customRecipeSO)
         {
             return
                 customRecipeSO.icon != null ? customRecipeSO.icon :
-                customRecipeSO.iconSO != null ? PseudoPrefabManager.LoadSpriteSubAsset(customRecipeSO.iconSO) : null;
+                customRecipeSO.iconSO != null ? PseudoPrefabManagerBase.LoadSpriteSubAsset(customRecipeSO.iconSO) : null;
         }
 
         public static Sprite GetCookingStepIcon(this CustomRecipeSO customRecipeSO)
         {
             return
                 customRecipeSO.cookingStepIcon != null ? customRecipeSO.cookingStepIcon :
-                customRecipeSO.cookingStepIconSO != null ? PseudoPrefabManager.LoadSpriteSubAsset(customRecipeSO.cookingStepIconSO) : null;
+                customRecipeSO.cookingStepIconSO != null ? PseudoPrefabManagerBase.LoadSpriteSubAsset(customRecipeSO.cookingStepIconSO) : null;
         }
 
         public static Sprite GetMixingIcon(this CustomRecipeSO customRecipeSO)
         {
             return
                 customRecipeSO.mixingIcon != null ? customRecipeSO.mixingIcon :
-                customRecipeSO.mixingIconSO != null ? PseudoPrefabManager.LoadSpriteSubAsset(customRecipeSO.mixingIconSO) : null;
+                customRecipeSO.mixingIconSO != null ? PseudoPrefabManagerBase.LoadSpriteSubAsset(customRecipeSO.mixingIconSO) : null;
         }
 
         private static void FixOldCustomRecipeSO(CustomRecipeSO customRecipeSO)
@@ -496,7 +496,7 @@ namespace OC2DIYLevel
 
         public static GameObject GetIngredientPrefabForOptional(PseudoPrefabSO itemPrefabSO)
         {
-            GameObject originalPrefab = PseudoPrefabManager.LoadAsset(itemPrefabSO);
+            GameObject originalPrefab = PseudoPrefabManagerBase.LoadAsset(itemPrefabSO);
 
             // fix: coal can be thrown into the furnace
             if (originalPrefab.GetComponent<ItemPropertiesComponent>() != null &&

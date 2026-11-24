@@ -25,7 +25,7 @@ namespace OC2DIYLevel
         {
             ClearChild();
 
-            GameObject prefab = PseudoPrefabManager.LoadAsset(stub.pseudoPrefabSO);
+            GameObject prefab = PseudoPrefabManagerBase.LoadAsset(stub.pseudoPrefabSO);
             childGameObject = Instantiate(prefab, transform.position, transform.rotation, transform);
             childGameObject.name = stub.pseudoPrefabSO.prefabName;
 
@@ -344,13 +344,13 @@ namespace OC2DIYLevel
                         Renderer[] renderers = childGameObject.RequestComponentsRecursive<Renderer>();
                         foreach (Renderer renderer in renderers)
                         {
-                            if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                            if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
                             {
                                 Material material = new Material(renderer.sharedMaterial);
                                 material.SetColor("_ColourOverlay", new Color32(40, 40, 40, 255));
-                                PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                                PseudoPrefabManagerBase.editedMaterials.Add(renderer.sharedMaterial.name, material);
                             }
-                            renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                            renderer.sharedMaterial = PseudoPrefabManagerBase.editedMaterials[renderer.sharedMaterial.name];
                         }
                         break;
                     }
@@ -392,7 +392,7 @@ namespace OC2DIYLevel
                     {
                         if (childGameObject.GetComponent<EditorGridSnap>() != null)
                             childGameObject.GetComponent<EditorGridSnap>().enabled = false;
-                        Material mat = PseudoPrefabManager.LoadAsset<Material>(GetComponent<PseudoPrefabSOArray>().pseudoPrefabSOs[0]);
+                        Material mat = PseudoPrefabManagerBase.LoadAsset<Material>(GetComponent<PseudoPrefabSOArray>().pseudoPrefabSOs[0]);
                         Renderer renderer = childGameObject.GetComponent<Renderer>();
                         Material mat1 = renderer.sharedMaterials[1];
                         renderer.sharedMaterials = new Material[] { mat, mat1 };
@@ -413,11 +413,11 @@ namespace OC2DIYLevel
                         matSO.prefabName = "mat_dlc5_throne_01";
                         matSO.bundleName = "bundle248";
                         matSO.assetPath = "Assets\\downloadablecontent\\dlc05\\dlc_assets\\models\\dressing assets\\materials\\mat_dlc5_ivy_01.mat".Replace("\\", "/");
-                        Material mat1 = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Material mat1 = PseudoPrefabManagerBase.LoadAsset<Material>(matSO);
                         matSO.prefabName = "mat_dlc5_foliage_01";
                         matSO.bundleName = "bundle248";
                         matSO.assetPath = "Assets\\downloadablecontent\\dlc05\\dlc_assets\\models\\dressing assets\\materials\\mat_dlc5_foliage_01.mat".Replace("\\", "/");
-                        Material mat0 = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Material mat0 = PseudoPrefabManagerBase.LoadAsset<Material>(matSO);
                         childGameObject.transform.Find("m_dlc5_vines_A").GetComponent<Renderer>().sharedMaterials = new Material[2] { mat0, mat1 };
                         childGameObject.transform.Find("m_dlc5_vines_B").GetComponent<Renderer>().sharedMaterials = new Material[2] { mat0, mat1 };
                         DestroyImmediate(matSO);
@@ -427,8 +427,8 @@ namespace OC2DIYLevel
                 case "Buoy_01":
                     {
                         PseudoPrefabSO[] matSOs = GetComponent<PseudoPrefabSOArray>().pseudoPrefabSOs;
-                        Material mat0 = PseudoPrefabManager.LoadAsset<Material>(matSOs[0]);
-                        Material mat1 = PseudoPrefabManager.LoadAsset<Material>(matSOs[1]);
+                        Material mat0 = PseudoPrefabManagerBase.LoadAsset<Material>(matSOs[0]);
+                        Material mat1 = PseudoPrefabManagerBase.LoadAsset<Material>(matSOs[1]);
                         childGameObject.transform.Find("Buoy_01/Buoy_01").GetComponent<Renderer>().sharedMaterial = mat0;
                         childGameObject.transform.Find("Buoy_01/ripple_1 (11)").GetComponent<Renderer>().sharedMaterial = mat1;
                         break;
@@ -437,7 +437,7 @@ namespace OC2DIYLevel
                 case "Scooter_02":
                     {
                         PseudoPrefabSO[] matSOs = GetComponent<PseudoPrefabSOArray>().pseudoPrefabSOs;
-                        Material mat = PseudoPrefabManager.LoadAsset<Material>(matSOs[0]);
+                        Material mat = PseudoPrefabManagerBase.LoadAsset<Material>(matSOs[0]);
                         foreach (Renderer renderer in childGameObject.GetComponentsInChildren<Renderer>())
                             if (renderer.gameObject.name.StartsWith("m_dlc2_scooter"))
                                 renderer.sharedMaterial = mat;
@@ -456,7 +456,7 @@ namespace OC2DIYLevel
                         matSO.prefabName = "Plate";
                         matSO.bundleName = "bundle38";
                         matSO.assetPath = "Assets\\models\\props\\materials\\Plate.mat".Replace("\\", "/");
-                        Material mat1 = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Material mat1 = PseudoPrefabManagerBase.LoadAsset<Material>(matSO);
                         childGameObject.transform.Find("mince_pies_01/m_sk_plate_02").GetComponent<Renderer>().sharedMaterial = mat1;
                         DestroyImmediate(matSO);
                         break;
@@ -467,13 +467,13 @@ namespace OC2DIYLevel
                         Renderer[] renderers = childGameObject.RequestComponentsRecursive<Renderer>();
                         foreach (Renderer renderer in renderers)
                         {
-                            if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                            if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
                             {
                                 Material material = new Material(renderer.sharedMaterial);
                                 material.SetFloat("_Power_01", 0.002f);
-                                PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                                PseudoPrefabManagerBase.editedMaterials.Add(renderer.sharedMaterial.name, material);
                             }
-                            renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                            renderer.sharedMaterial = PseudoPrefabManagerBase.editedMaterials[renderer.sharedMaterial.name];
                         }
                         break;
                     }
@@ -525,7 +525,7 @@ namespace OC2DIYLevel
                         matSO.prefabName = "mat_dlc4_mud_03";
                         matSO.bundleName = "bundle225";
                         matSO.assetPath = "Assets\\downloadablecontent\\dlc04\\dlc_assets\\models\\dressingassets\\materials\\mat_dlc4_mud_03.mat".Replace("\\", "/");
-                        Material mat1 = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Material mat1 = PseudoPrefabManagerBase.LoadAsset<Material>(matSO);
                         childGameObject.GetComponent<Renderer>().sharedMaterial = mat1;
                         DestroyImmediate(matSO);
                         break;
@@ -536,31 +536,31 @@ namespace OC2DIYLevel
                 case "p_dlc4_grass_01":
                     {
                         Renderer renderer = childGameObject.GetComponent<Renderer>();
-                        if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                        if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
                         {
                             Material material = new Material(renderer.sharedMaterial);
                             material.SetTextureScale("_Albedo", Vector2.one);
                             material.SetTextureScale("_Normal", Vector2.one);
                             material.SetTextureScale("_RMEA", Vector2.one);
-                            PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                            PseudoPrefabManagerBase.editedMaterials.Add(renderer.sharedMaterial.name, material);
                         }
-                        renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                        renderer.sharedMaterial = PseudoPrefabManagerBase.editedMaterials[renderer.sharedMaterial.name];
                         break;
                     }
 
                 case "p_dlc4_water_01":
                     {
                         Renderer renderer = childGameObject.GetComponent<Renderer>();
-                        if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                        if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
                         {
                             Material material = new Material(renderer.sharedMaterial);
                             material.SetTextureScale("_Diffuse_Map", 0.2f * Vector2.one);
                             material.SetTextureScale("_NormalMap1", Vector2.one);
                             material.SetTextureScale("_NormalMap2", Vector2.one);
                             material.SetTextureOffset("_NormalMap2", Vector2.zero);
-                            PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                            PseudoPrefabManagerBase.editedMaterials.Add(renderer.sharedMaterial.name, material);
                         }
-                        renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                        renderer.sharedMaterial = PseudoPrefabManagerBase.editedMaterials[renderer.sharedMaterial.name];
                         break;
                     }
 
@@ -568,15 +568,15 @@ namespace OC2DIYLevel
                     {
                         Renderer renderer = childGameObject.GetComponent<Renderer>();
                         renderer.sharedMaterials = new Material[] { renderer.sharedMaterials[1] };
-                        if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                        if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
                         {
                             Material material = new Material(renderer.sharedMaterial);
                             material.SetTextureScale("_Albedo", Vector2.one);
                             material.SetTextureScale("_Normal", Vector2.one);
                             material.SetTextureScale("_RMEA", Vector2.one);
-                            PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                            PseudoPrefabManagerBase.editedMaterials.Add(renderer.sharedMaterial.name, material);
                         }
-                        renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                        renderer.sharedMaterial = PseudoPrefabManagerBase.editedMaterials[renderer.sharedMaterial.name];
                         break;
                     }
 
@@ -649,7 +649,7 @@ namespace OC2DIYLevel
                         matSO.prefabName = "mat_dlc08_dressingassets_03";
                         matSO.bundleName = "bundle355";
                         matSO.assetPath = "Assets\\downloadablecontent\\dlc08\\dlc_assets\\models\\dressing assets\\materials\\mat_dlc08_dressingassets_03.mat".Replace("\\", "/");
-                        Material mat1 = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Material mat1 = PseudoPrefabManagerBase.LoadAsset<Material>(matSO);
                         Renderer renderer = childGameObject.GetComponent<Renderer>();
                         Material mat0 = renderer.sharedMaterials[0];
                         renderer.sharedMaterials = new Material[] { mat0, mat1, mat1 };
@@ -730,7 +730,7 @@ namespace OC2DIYLevel
                         matSO.prefabName = "mat_seaweed_02";
                         matSO.bundleName = "bundle448";
                         matSO.assetPath = "Assets\\downloadablecontent\\dlc13\\assets\\models\\dressing\\materials\\mat_seaweed_02.mat".Replace("\\", "/");
-                        Material mat = PseudoPrefabManager.LoadAsset<Material>(matSO);
+                        Material mat = PseudoPrefabManagerBase.LoadAsset<Material>(matSO);
                         Renderer renderer = childGameObject.GetComponent<Renderer>();
                         renderer.sharedMaterial = mat;
                         DestroyImmediate(matSO);
@@ -758,13 +758,13 @@ namespace OC2DIYLevel
                         Renderer[] renderers = childGameObject.RequestComponentsRecursive<Renderer>();
                         foreach (Renderer renderer in renderers)
                         {
-                            if (!PseudoPrefabManager.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
+                            if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(renderer.sharedMaterial.name))
                             {
                                 Material material = new Material(renderer.sharedMaterial);
                                 material.SetTexture("_Detail", null);
-                                PseudoPrefabManager.editedMaterials.Add(renderer.sharedMaterial.name, material);
+                                PseudoPrefabManagerBase.editedMaterials.Add(renderer.sharedMaterial.name, material);
                             }
-                            renderer.sharedMaterial = PseudoPrefabManager.editedMaterials[renderer.sharedMaterial.name];
+                            renderer.sharedMaterial = PseudoPrefabManagerBase.editedMaterials[renderer.sharedMaterial.name];
                         }
                         break;
                     }
@@ -806,13 +806,13 @@ namespace OC2DIYLevel
                     }
                 }
                 if (snowIndex == -1) continue;
-                if (!PseudoPrefabManager.editedMaterials.ContainsKey(materials[snowIndex].name))
+                if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(materials[snowIndex].name))
                 {
                     Material material = new Material(materials[snowIndex]);
                     material.SetColor("_Colour", new Color32(204, 204, 204, 255));
-                    PseudoPrefabManager.editedMaterials.Add(materials[snowIndex].name, material);
+                    PseudoPrefabManagerBase.editedMaterials.Add(materials[snowIndex].name, material);
                 }
-                Material snowMat = PseudoPrefabManager.editedMaterials[materials[snowIndex].name];
+                Material snowMat = PseudoPrefabManagerBase.editedMaterials[materials[snowIndex].name];
                 renderer.sharedMaterials = materials.Select((x, i) => i == snowIndex ? snowMat : x).ToArray();
             }
         }
@@ -827,13 +827,13 @@ namespace OC2DIYLevel
                 {
                     Material material = materials[i];
                     if (!material.HasProperty("_SnowColour")) continue;
-                    if (!PseudoPrefabManager.editedMaterials.ContainsKey(material.name))
+                    if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(material.name))
                     {
                         Material newMaterial = new Material(material);
                         newMaterial.SetColor("_SnowColour", new Color32(179, 179, 179, 255));
-                        PseudoPrefabManager.editedMaterials.Add(material.name, newMaterial);
+                        PseudoPrefabManagerBase.editedMaterials.Add(material.name, newMaterial);
                     }
-                    materials[i] = PseudoPrefabManager.editedMaterials[material.name];
+                    materials[i] = PseudoPrefabManagerBase.editedMaterials[material.name];
                 }
                 renderer.sharedMaterials = materials;
             }
@@ -849,13 +849,13 @@ namespace OC2DIYLevel
                 {
                     Material material = materials[i];
                     if (!material.name.StartsWith("mat_dlc9_snow_") || !material.HasProperty("_Colour")) continue;
-                    if (!PseudoPrefabManager.editedMaterials.ContainsKey(material.name))
+                    if (!PseudoPrefabManagerBase.editedMaterials.ContainsKey(material.name))
                     {
                         Material newMaterial = new Material(material);
                         newMaterial.SetColor("_Colour", new Color32(169, 169, 169, 255));
-                        PseudoPrefabManager.editedMaterials.Add(material.name, newMaterial);
+                        PseudoPrefabManagerBase.editedMaterials.Add(material.name, newMaterial);
                     }
-                    materials[i] = PseudoPrefabManager.editedMaterials[material.name];
+                    materials[i] = PseudoPrefabManagerBase.editedMaterials[material.name];
                 }
                 renderer.sharedMaterials = materials;
             }

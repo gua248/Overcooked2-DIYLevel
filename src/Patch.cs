@@ -1458,7 +1458,7 @@ namespace OC2DIYLevel
         private static void MultiplayerController_StartSynchronisation_Patch()
         {
             if (!DIYLevelAssetBundleManager.IsInitialized) return;
-            PseudoPrefabManager.SetupAfterStartSynchronisingAllPseudoPrefabs();
+            PseudoPrefabManagerBase.SetupAfterStartSynchronisingAllPseudoPrefabs();
         }
 
         [HarmonyPostfix]
@@ -1480,6 +1480,20 @@ namespace OC2DIYLevel
             else if (__instance.GetType() == typeof(SetupCustomUtensilStub) &&
                 __instance.GetComponent<SetupCustomUtensil>() == null)
                 __instance.gameObject.AddComponent<SetupCustomUtensil>();
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(WorldMapPseudoPrefabManagerStub), "Awake")]
+        private static void WorldMapPseudoPrefabManagerStub_Awake_Patch(WorldMapPseudoPrefabManagerStub __instance)
+        {
+            WorldMapPseudoPrefabManager.Awake(__instance);
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(WorldMapPseudoPrefabManagerStub), "OnDestroy")]
+        private static void WorldMapPseudoPrefabManagerStub_OnDestroy_Patch(WorldMapPseudoPrefabManagerStub __instance)
+        {
+            WorldMapPseudoPrefabManager.OnDestroy(__instance);
         }
 
         [HarmonyPostfix]

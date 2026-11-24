@@ -19,7 +19,7 @@ namespace OC2DIYLevel
                 config.levelType == LevelInfoSO.LevelType.Horde ? 
                 DIYLevelAssetBundleManager.hordeConfigTemplateSO : 
                 DIYLevelAssetBundleManager.configTemplateSO;
-            LevelConfigBase configTemplate = PseudoPrefabManager.LoadAsset<LevelConfigBase>(configTemplateSO);
+            LevelConfigBase configTemplate = PseudoPrefabManagerBase.LoadAsset<LevelConfigBase>(configTemplateSO);
             configTemplate = ScriptableObject.Instantiate(configTemplate);
             LevelConfigSetupPerPlayerCountSO configPerPlayerCount = GetConfigPerPlayerCount(config, playerCount);
             LevelConfigBase levelConfig;
@@ -157,7 +157,7 @@ namespace OC2DIYLevel
                     {
                         HordeSpawnData spawnData = new HordeSpawnData();
                         spawnData.m_spawnTimeSeconds = j < waveDataSO.spawnTimes.Length ? waveDataSO.spawnTimes[j] : 0;
-                        spawnData.m_prefab = PseudoPrefabManager.LoadAsset(waveDataSO.enemies[j]);
+                        spawnData.m_prefab = PseudoPrefabManagerBase.LoadAsset(waveDataSO.enemies[j]);
                         wave.m_spawns.Add(spawnData);
                     }
                     m_waves.Add(wave);
@@ -178,7 +178,7 @@ namespace OC2DIYLevel
             if (!config.excludeStoryRecipeMatchList)
                 m_includeLists.Add(theRecipeMatchList);
             if (!config.includeRecipeMatchLists.IsEmpty())
-                m_includeLists.AddRange(config.includeRecipeMatchLists.Select(x => PseudoPrefabManager.LoadAsset<RecipeMatchList>(x)));
+                m_includeLists.AddRange(config.includeRecipeMatchLists.Select(x => PseudoPrefabManagerBase.LoadAsset<RecipeMatchList>(x)));
             newRecipeMatchList.m_includeLists = m_includeLists.ToArray();
             newRecipeMatchList.m_cookingSteps = new CookingStepData[0];
 
@@ -246,6 +246,11 @@ namespace OC2DIYLevel
             {
                 config.config_1p, config.config_2p, config.config_3p, config.config_4p
             }[playerCount - 1];
+        }
+
+        public static SceneDirectoryData SetupSceneDirectoryData(LevelSetInfoSO levelSetInfo)
+        {
+            return SetupSceneDirectoryData(levelSetInfo.levelInfos);
         }
 
         public static SceneDirectoryData SetupSceneDirectoryData(LevelInfoSO[] levelInfos)

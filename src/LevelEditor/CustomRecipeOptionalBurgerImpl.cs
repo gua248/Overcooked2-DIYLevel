@@ -101,7 +101,7 @@ namespace OC2DIYLevel
             node.m_uID = burgerSO.uID;
             node.m_platingStep =
                 burgerSO.platingStepSO != null ?
-                PseudoPrefabManager.LoadAsset<PlatingStepData>(burgerSO.platingStepSO) : null;
+                PseudoPrefabManagerBase.LoadAsset<PlatingStepData>(burgerSO.platingStepSO) : null;
 
             return node;
         }

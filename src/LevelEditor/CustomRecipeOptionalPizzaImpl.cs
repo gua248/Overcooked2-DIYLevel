@@ -35,7 +35,7 @@ namespace OC2DIYLevel
         public override OrderDefinitionNode GetOrderDefinitionNode()
         {
             CookedCompositeOrderNode node = ScriptableObject.CreateInstance<CookedCompositeOrderNode>();
-            node.m_cookingStep = PseudoPrefabManager.LoadAsset<CookingStepData>(pizzaSO.cookingStepSO);
+            node.m_cookingStep = PseudoPrefabManagerBase.LoadAsset<CookingStepData>(pizzaSO.cookingStepSO);
             node.m_progress = pizzaSO.cooked ? CookedCompositeOrderNode.CookingProgress.Cooked : CookedCompositeOrderNode.CookingProgress.Raw;
             node.m_composition = new OrderDefinitionNode[] { RecipeHelper.GetIngredientOrderNode(pizzaSO.doughSO) };
             node.m_optional = pizzaSO.optionalSOs.Select(x => RecipeHelper.GetOrderDefinitionNode(x)).ToArray();
@@ -58,7 +58,7 @@ namespace OC2DIYLevel
             node.m_uID = pizzaSO.uID;
             node.m_platingStep =
                 pizzaSO.platingStepSO != null ?
-                PseudoPrefabManager.LoadAsset<PlatingStepData>(pizzaSO.platingStepSO) : null;
+                PseudoPrefabManagerBase.LoadAsset<PlatingStepData>(pizzaSO.platingStepSO) : null;
 
             return node;
         }

@@ -124,12 +124,6 @@ namespace OC2DIYLevel
             }
         }
 
-        //public static SceneDirectoryData SetupSceneDirectoryData(LevelSetInfoSO levelSetInfo)
-        //{
-        //    var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(configTemplateSO, levelSetInfo.levelInfos);
-        //    return diyLevelSceneDirectoryData;
-        //}
-
         public static SceneDirectoryData SetupSceneDirectoryData()
         {
             var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(GetAllLevelInfos());

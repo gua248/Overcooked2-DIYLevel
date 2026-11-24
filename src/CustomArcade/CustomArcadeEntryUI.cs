@@ -85,7 +85,7 @@ namespace OC2DIYLevel.CustomArcade
                 width: 1.3f);
             if (customArcadeLobbyListMenu == null) return;
 
-            AssetBundle bundle = PseudoPrefabManager.GetAssetBundle(refreshingIconPath[0]);
+            AssetBundle bundle = PseudoPrefabManagerBase.GetAssetBundle(refreshingIconPath[0]);
             GameObject parent = bundle.LoadAsset<GameObject>(refreshingIconPath[1]);
             GameObject refreshingIconPrefab = parent.transform.Find(refreshingIconPath[2]).gameObject;
             GameObject refreshingIcon = GameObject.Instantiate(refreshingIconPrefab);

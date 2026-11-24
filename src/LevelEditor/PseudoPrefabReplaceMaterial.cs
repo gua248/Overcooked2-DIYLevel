@@ -15,7 +15,7 @@ namespace OC2DIYLevel
             if (stub == null)
                 stub = GetComponent<PseudoPrefabStub>();
 
-            Material mat = PseudoPrefabManager.LoadAsset<Material>(stub.pseudoPrefabSO);
+            Material mat = PseudoPrefabManagerBase.LoadAsset<Material>(stub.pseudoPrefabSO);
             ClearChild();
             if (gameObject.GetComponent<MeshRenderer>() != null)
                 gameObject.GetComponent<MeshRenderer>().sharedMaterials = new Material[] { mat };

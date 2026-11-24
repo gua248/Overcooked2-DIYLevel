@@ -13,7 +13,7 @@ namespace OC2DIYLevel
         {
             PseudoPrefabIngredientSprayStub ingredientSprayStub = (PseudoPrefabIngredientSprayStub)stub;
             IngredientSpray ingredientSpray = childGameObject.GetComponent<IngredientSpray>();
-            ingredientSpray.m_OrderPrefab = PseudoPrefabManager.LoadAsset(ingredientSprayStub.orderPrefabSO);
+            ingredientSpray.m_OrderPrefab = PseudoPrefabManagerBase.LoadAsset(ingredientSprayStub.orderPrefabSO);
         }
     }
 }
