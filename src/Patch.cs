@@ -22,6 +22,413 @@ namespace OC2DIYLevel
 {
     public static class Patch
     {
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerCampaignFlowController), "GetNextScene")]
+        private static bool ServerFlowControllerBase_GetNextScene_Patch(ref GameState o_loadState, ref GameState o_loadEndState, ref bool o_useLoadingScreen, ref string __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (!SteamLobbyManager.isHosting) return true;
+
+            o_useLoadingScreen = true;
+            if (ServerGameSetup.Mode == GameMode.Party)
+            {
+                o_loadState = GameState.PartyLobby;
+                o_loadEndState = GameState.NotSet;
+                __result = "Lobbies";
+            }
+            else
+            {
+                o_loadState = GameState.NotSet;
+                o_loadEndState = GameState.NotSet;
+                __result = string.Empty;
+            }
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerFlowControllerBase), "UpdateSynchronising")]
+        private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance,
+            ref GameState ___m_State)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            if (___m_State == GameState.RunLevelOutro)
+            {
+                if (UserSystemUtils.AreAllUsersInGameState(ServerUserSystem.m_Users, GameState.RanLevelOutro))
+                {
+                    object[] parameters = new object[] { null, null, null };
+                    string nextScene = (string)typeof(ServerFlowControllerBase)
+                        .GetMethod("GetNextScene", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                        .Invoke(__instance, parameters);
+                    if (nextScene == "StartScreen")
+                    {
+                        ___m_State = GameState.RanLevelOutro;
+                        MultiplayerController multiplayerController = GameUtils.RequireManager<MultiplayerController>();
+                        multiplayerController.StopSynchronisation();
+
+                        ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                        if (ConnectionStatusPublicizer.IsInSession())
+                        {
+                            ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                            serverOptions.gameMode = GameMode.OnlineKitchen;
+                            serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                            ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
+                        }
+                        ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(GameUtils), "QuitLevel")]
+        private static bool GameUtils_QuitLevel_Patch()
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            if (ConnectionStatusPublicizer.IsHost())
+            {
+                if (!SteamLobbyManager.isHosting)
+                {
+                    ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                    ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                    serverOptions.gameMode = GameMode.OnlineKitchen;
+                    serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                    ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
+                    ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                    return false;
+                }
+                else
+                {
+                    ServerUserSystem.RemoveMatchmadeUsers();
+                    bool flag = false;
+                    for (int i = 0; i < ServerUserSystem.m_Users.Count; i++)
+                    {
+                        if (!ServerUserSystem.m_Users._items[i].IsLocal)
+                        {
+                            flag = true;
+                            break;
+                        }
+                    }
+                    if (flag)
+                    {
+                        ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                        ServerOptions serverOptions3 = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
+                        serverOptions3.gameMode = GameMode.OnlineKitchen;
+                        serverOptions3.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
+                        ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions3, null);
+                    }
+                    else
+                    {
+                        NetConnectionState state = NetConnectionState.Offline;
+                        var callback = new GenericVoid<IConnectionModeSwitchStatus>(GameUtils.OnQuitLevelOfflineRequestResult);
+                        ConnectionModeSwitcher.RequestConnectionState(state, null, callback);
+                    }
+                    ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                }
+            }
+            else if (!ConnectionStatusPublicizer.IsInSession())
+            {
+                ServerGameSetup.Mode = GameMode.OnlineKitchen;
+                ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(SaveSlotElement), "ServerLoadCampaign")]
+        private static bool SaveSlotElement_ServerLoadCampaign_Patch(SaveSlotElement __instance, GameSession session,
+            ref bool ___m_bTriggeredLoad)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            DIYLevelAssetBundleManager.LoadLevelServer(DIYLevelEntryUI.selectedLevel);
+            if (T17FrontendFlow.Instance != null)
+            {
+                T17FrontendFlow.Instance.HideWaitingForPlayers();
+            }
+            ___m_bTriggeredLoad = true;
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(GameProgress.GameProgressData), "FarthestProgressedLevel")]
+        private static bool GameProgressData_FarthestProgressedLevel_Patch(GameProgress.GameProgressData __instance, ref int __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = __instance.LastLevelEntered;
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PCSaveManager), "GetFileAddress")]
+        private static bool PCSaveManager_GetFileAddress_Patch(object _type, int _slot, int _dlcNumber, ref string __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            Type type = AccessTools.TypeByName("PCSaveManager+Type");
+            if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
+            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelSaveManager.GetFileAddress(_slot);
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PCSaveManager), "LoadData")]
+        private static bool PCSaveManager_LoadData_Patch(int _dlcNumber, ref SaveLoadResult __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelSaveManager.LoadData();
+            return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(PCSaveManager), "HasSaveFile")]
+        private static IEnumerator PCSaveManager_HasSaveFile_Patch(IEnumerator __result, SaveMode _mode, int _slot, int _dlcNumber, ReturnValue<SaveLoadResult> _result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized ||
+                _dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId)
+            {
+                while (__result.MoveNext())
+                    yield return __result.Current;
+                yield break;
+            }
+
+            string path = DIYLevelSaveManager.GetFileAddress(_slot);
+            _result.Value = (File.Exists(path) ? SaveLoadResult.Exists : SaveLoadResult.NotExist);
+            if (_result.Value == SaveLoadResult.Exists)
+            {
+                try
+                {
+                    byte[] array = File.ReadAllBytes(path);
+                    string text = Encoding.UTF8.GetString(array);
+                    DIYLevelSaveManager.DIYLevelSaveData data = JsonUtility.FromJson<DIYLevelSaveManager.DIYLevelSaveData>(text);
+                    DIYLevelSaveManager.LevelData[] levelDatas = data.levelDataJson.Select(x => JsonUtility.FromJson<DIYLevelSaveManager.LevelData>(x)).ToArray();
+                }
+                catch (Exception)
+                {
+                    _result.Value = SaveLoadResult.Corrupted;
+                }
+            }
+            yield break;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(SelectSaveDialog), "CreateFreshGameSessionForSlot")]
+        private static bool SelectSaveDialog_CreateFreshGameSessionForSlot_Patch(int _dlcNum, int _slotNum, ref GameSession __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum);
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(SelectSaveDialog), "GetDLCFrontendData")]
+        private static bool SelectSaveDialog_GetDLCFrontendData_Patch(int dlcNum, ref DLCFrontendData __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            if (dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelAssetBundleManager.diyDLCFrontendData;
+            return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(CoopStarRatingUIController), "SetScoreData")]
+        private static void CoopStarRatingUIController_SetScoreData_Patch()
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return;
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return;
+
+            gameSession.SaveSession();
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PCSaveManager), "SaveFile")]
+        private static bool PCSaveManager_SaveFile_Patch(object _type, int _slot, int _dlcNumber, ref SaveLoadResult __result)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            Type type = AccessTools.TypeByName("PCSaveManager+Type");
+            if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
+            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+
+            __result = DIYLevelSaveManager.SaveFile();
+            return false;
+        }
+
+        private static string diyLevelPath = string.Empty;
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(AssetBundleManager), "LoadAssetBundleInternal")]
+        private static void AssetBundleManager_LoadAssetBundleInternal_Patch(string assetBundleName)
+        {
+            diyLevelPath = string.Empty;
+            if (!DIYLevelAssetBundleManager.IsInitialized) return;
+            if (File.Exists(AssetBundleManager.GetStreamingAssetsPath() + "/" + assetBundleName)) return;
+
+            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
+            {
+                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName.ToLowerInvariant() == assetBundleName);
+                if (index != -1)
+                {
+                    diyLevelPath = kv.Key;
+                    return;
+                }
+            }
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(AssetBundleManager), "LoadDependencies")]
+        private static bool AssetBundleManager_LoadDependencies_Patch(string assetBundleName, bool async,
+            AssetBundleManifest ___m_AssetBundleManifest, Dictionary<string, string[]> ___m_Dependencies)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
+            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
+            {
+                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName == assetBundleName);
+                if (index != -1)
+                {
+                    string[] dependencies = kv.Value.levelInfos[index].dependencies;
+                    string[] allDependencies = dependencies
+                        .SelectMany(x => ___m_AssetBundleManifest.GetAllDependencies(x))
+                        .Concat(dependencies)
+                        .Distinct().ToArray();
+                    if (!___m_Dependencies.ContainsKey(assetBundleName))
+                    {
+                        ___m_Dependencies.Add(assetBundleName, allDependencies);
+                    }
+                    for (int j = 0; j < allDependencies.Length; j++)
+                    {
+                        typeof(AssetBundleManager)
+                            .GetMethod("LoadAssetBundleInternal", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                            .Invoke(null, new object[] { allDependencies[j], async, false });
+                    }
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(AssetBundleManager), "GetStreamingAssetsPath")]
+        private static bool AssetBundleManager_GetStreamingAssetsPath_Patch(ref string __result)
+        {
+            if (diyLevelPath != string.Empty)
+            {
+                __result = diyLevelPath;
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(NetworkUtils), "LevelLoadByName")]
+        private static void NetworkUtils_LevelLoadByName_Patch(Serialisable message)
+        {
+            if (!DIYLevelAssetBundleManager.IsInitialized) return;
+            LevelLoadByNameMessage levelLoadByNameMessage = (LevelLoadByNameMessage)message;
+            string assetBundleName = levelLoadByNameMessage.m_Scene;
+
+            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
+            {
+                if (kv.Value.levelInfos.Contains(x => x.sceneName == assetBundleName))
+                {
+                    DIYLevelAssetBundleManager.LoadLevelClientPatch(assetBundleName);
+                    return;
+                }
+            }
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(MetaGameProgress), "ByteLoad")]
+        private static void MetaGameProgress_ByteLoad_Patch()
+        {
+            DIYLevelAssetBundleManager.Initialize();
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(FrontendDLCMenu), "RefreshDLCButtons")]
+        private static void FrontendDLCMenu_RefreshDLCButtons_Patch()
+        {
+            if (DIYLevelAssetBundleManager.IsInitialized)
+            {
+                DIYLevelEntryUI.AddUI();
+            }
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "GetLastSaveSlot")]
+        private static bool MetaGameProgress_GetLastSaveSlot_Patch(int _dlcNum, ref int __result)
+        {
+            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+            __result = -1;
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "SetLastSaveSlot")]
+        private static bool MetaGameProgress_SetLastSaveSlot_Patch(int _dlcNum)
+        {
+            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+            return false;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "GetDLCSeen")]
+        private static bool MetaGameProgress_GetDLCSeen_Patch(DLCFrontendData _data, ref bool __result)
+        {
+            if (_data == DIYLevelAssetBundleManager.diyDLCFrontendData && _data != null)
+            {
+                __result = true;
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(MetaGameProgress), "SetDLCSeen")]
+        private static bool MetaGameProgress_SetDLCSeen_Patch(DLCFrontendData _data)
+        {
+            if (_data == DIYLevelAssetBundleManager.diyDLCFrontendData && _data != null)
+            {
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(FrontendDLCMenu), "OnLoadGameButtonPressed")]
+        //[HarmonyPatch(typeof(FrontendDLCMenu), "OnNewGameButtonPressed")]
+        private static bool FrontendDLCMenu_OnLoadGameButtonPressed_Patch(DLCFrontendData dlcData)
+        {
+            if (dlcData == DIYLevelAssetBundleManager.diyDLCFrontendData && dlcData != null
+                && AnalyticsPublicizer.IsServer())
+            {
+                DIYLevelEntryUI.ShowLevelSelectionMenu.Invoke();
+                return false;
+            }
+            return true;
+        }
+    }
+
+    public static class LevelEditorPatch
+    {
         // feat: support animation on conveyor
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ServerTriggerAnimationOnConveyor), "StartSynchronising")]
@@ -92,7 +499,7 @@ namespace OC2DIYLevel
             codes[55].operand = null;
 
             codes[56].opcode = OpCodes.Call;
-            codes[56].operand = AccessTools.Method(typeof(Patch), "HasNonMatch");
+            codes[56].operand = AccessTools.Method(typeof(LevelEditorPatch), "HasNonMatch");
 
             // 删除原 57–60，保留原 61 的 brfalse。
             codes.RemoveRange(57, 4);
@@ -498,7 +905,7 @@ namespace OC2DIYLevel
         private static IEnumerable<CodeInstruction> ServerOrderControllerBase_Update_Patch(IEnumerable<CodeInstruction> instructions)
         {
             var codes = instructions.ToList();
-            MethodInfo targetMethod = AccessTools.Method(typeof(Patch), "GetMinOrderCount");
+            MethodInfo targetMethod = AccessTools.Method(typeof(LevelEditorPatch), "GetMinOrderCount");
             int targetIndex = 71;
             if (targetIndex < codes.Count && codes[targetIndex].opcode == OpCodes.Ldc_I4_2)
             {
@@ -856,7 +1263,7 @@ namespace OC2DIYLevel
         private static IEnumerable<CodeInstruction> PlayerSwitchingManager_InitialiseAvatars_Patch(IEnumerable<CodeInstruction> instructions)
         {
             var codes = instructions.ToList();
-            MethodInfo targetMethod = AccessTools.Method(typeof(Patch), "FindGameObjectsWithTagPlayerPatch");
+            MethodInfo targetMethod = AccessTools.Method(typeof(LevelEditorPatch), "FindGameObjectsWithTagPlayerPatch");
             codes[0] = new CodeInstruction(OpCodes.Nop);
             codes[1] = new CodeInstruction(OpCodes.Call, targetMethod);
             return codes;
@@ -1177,256 +1584,6 @@ namespace OC2DIYLevel
             return false;
         }
 
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(ServerCampaignFlowController), "GetNextScene")]
-        private static bool ServerFlowControllerBase_GetNextScene_Patch(ref GameState o_loadState, ref GameState o_loadEndState, ref bool o_useLoadingScreen, ref string __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            if (!SteamLobbyManager.isHosting) return true;
-
-            o_useLoadingScreen = true;
-            if (ServerGameSetup.Mode == GameMode.Party)
-            {
-                o_loadState = GameState.PartyLobby;
-                o_loadEndState = GameState.NotSet;
-                __result = "Lobbies";
-            }
-            else
-            {
-                o_loadState = GameState.NotSet;
-                o_loadEndState = GameState.NotSet;
-                __result = string.Empty;
-            }
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(ServerFlowControllerBase), "UpdateSynchronising")]
-        private static bool ServerFlowControllerBase_UpdateSynchronising_Patch(ServerFlowControllerBase __instance,
-            ref GameState ___m_State)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            GameSession gameSession = GameUtils.GetGameSession();
-            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            if (___m_State == GameState.RunLevelOutro)
-            {
-                if (UserSystemUtils.AreAllUsersInGameState(ServerUserSystem.m_Users, GameState.RanLevelOutro))
-                {
-                    object[] parameters = new object[] { null, null, null };
-                    string nextScene = (string)typeof(ServerFlowControllerBase)
-                        .GetMethod("GetNextScene", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                        .Invoke(__instance, parameters);
-                    if (nextScene == "StartScreen")
-                    {
-                        ___m_State = GameState.RanLevelOutro;
-                        MultiplayerController multiplayerController = GameUtils.RequireManager<MultiplayerController>();
-                        multiplayerController.StopSynchronisation();
-
-                        ServerGameSetup.Mode = GameMode.OnlineKitchen;
-                        if (ConnectionStatusPublicizer.IsInSession())
-                        {
-                            ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
-                            serverOptions.gameMode = GameMode.OnlineKitchen;
-                            serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
-                            ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
-                        }
-                        ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(GameUtils), "QuitLevel")]
-        private static bool GameUtils_QuitLevel_Patch()
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            GameSession gameSession = GameUtils.GetGameSession();
-            if (gameSession == null || gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            if (ConnectionStatusPublicizer.IsHost())
-            {
-                if (!SteamLobbyManager.isHosting)
-                {
-                    ServerGameSetup.Mode = GameMode.OnlineKitchen;
-                    ServerOptions serverOptions = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
-                    serverOptions.gameMode = GameMode.OnlineKitchen;
-                    serverOptions.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
-                    ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions, null);
-                    ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-                    return false;
-                }
-                else
-                {
-                    ServerUserSystem.RemoveMatchmadeUsers();
-                    bool flag = false;
-                    for (int i = 0; i < ServerUserSystem.m_Users.Count; i++)
-                    {
-                        if (!ServerUserSystem.m_Users._items[i].IsLocal)
-                        {
-                            flag = true;
-                            break;
-                        }
-                    }
-                    if (flag)
-                    {
-                        ServerGameSetup.Mode = GameMode.OnlineKitchen;
-                        ServerOptions serverOptions3 = (ServerOptions)ConnectionModeSwitcher.GetAgentData();
-                        serverOptions3.gameMode = GameMode.OnlineKitchen;
-                        serverOptions3.visibility = OnlineMultiplayerSessionVisibility.ePrivate;
-                        ConnectionModeSwitcher.RequestConnectionState(NetConnectionState.Server, serverOptions3, null);
-                    }
-                    else
-                    {
-                        NetConnectionState state = NetConnectionState.Offline;
-                        var callback = new GenericVoid<IConnectionModeSwitchStatus>(GameUtils.OnQuitLevelOfflineRequestResult);
-                        ConnectionModeSwitcher.RequestConnectionState(state, null, callback);
-                    }
-                    ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-                }
-            }
-            else if (!ConnectionStatusPublicizer.IsInSession())
-            {
-                ServerGameSetup.Mode = GameMode.OnlineKitchen;
-                ServerMessengerPublicizer.LoadLevel("StartScreen", GameState.MainMenu, true, GameState.NotSet);
-                return false;
-            }
-            return true;
-        }
-        
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(SaveSlotElement), "ServerLoadCampaign")]
-        private static bool SaveSlotElement_ServerLoadCampaign_Patch(SaveSlotElement __instance, GameSession session,
-            ref bool ___m_bTriggeredLoad)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            if (session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            DIYLevelAssetBundleManager.LoadLevelServer(DIYLevelEntryUI.selectedLevel);
-            if (T17FrontendFlow.Instance != null)
-            {
-                T17FrontendFlow.Instance.HideWaitingForPlayers();
-            }
-            ___m_bTriggeredLoad = true;
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(GameProgress.GameProgressData), "FarthestProgressedLevel")]
-        private static bool GameProgressData_FarthestProgressedLevel_Patch(GameProgress.GameProgressData __instance, ref int __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            GameSession gameSession = GameUtils.GetGameSession();
-            if (gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            __result = __instance.LastLevelEntered;
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(PCSaveManager), "GetFileAddress")]
-        private static bool PCSaveManager_GetFileAddress_Patch(object _type, int _slot, int _dlcNumber, ref string __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            Type type = AccessTools.TypeByName("PCSaveManager+Type");
-            if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
-            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            __result = DIYLevelSaveManager.GetFileAddress(_slot);
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(PCSaveManager), "LoadData")]
-        private static bool PCSaveManager_LoadData_Patch(int _dlcNumber, ref SaveLoadResult __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            __result = DIYLevelSaveManager.LoadData();
-            return false;
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(PCSaveManager), "HasSaveFile")]
-        private static IEnumerator PCSaveManager_HasSaveFile_Patch(IEnumerator __result, SaveMode _mode, int _slot, int _dlcNumber, ReturnValue<SaveLoadResult> _result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized ||
-                _dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId)
-            {
-                while (__result.MoveNext())
-                    yield return __result.Current;
-                yield break;
-            }
-
-            string path = DIYLevelSaveManager.GetFileAddress(_slot);
-            _result.Value = (File.Exists(path) ? SaveLoadResult.Exists : SaveLoadResult.NotExist);
-            if (_result.Value == SaveLoadResult.Exists)
-            {
-                try
-                {
-                    byte[] array = File.ReadAllBytes(path);
-                    string text = Encoding.UTF8.GetString(array);
-                    DIYLevelSaveManager.DIYLevelSaveData data = JsonUtility.FromJson<DIYLevelSaveManager.DIYLevelSaveData>(text);
-                    DIYLevelSaveManager.LevelData[] levelDatas = data.levelDataJson.Select(x => JsonUtility.FromJson<DIYLevelSaveManager.LevelData>(x)).ToArray();
-                }
-                catch (Exception)
-                {
-                    _result.Value = SaveLoadResult.Corrupted;
-                }
-            }
-            yield break;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(SelectSaveDialog), "CreateFreshGameSessionForSlot")]
-        private static bool SelectSaveDialog_CreateFreshGameSessionForSlot_Patch(int _dlcNum, int _slotNum, ref GameSession __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum);
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(SelectSaveDialog), "GetDLCFrontendData")]
-        private static bool SelectSaveDialog_GetDLCFrontendData_Patch(int dlcNum, ref DLCFrontendData __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            if (dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            __result = DIYLevelAssetBundleManager.diyDLCFrontendData;
-            return false;
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(CoopStarRatingUIController), "SetScoreData")]
-        private static void CoopStarRatingUIController_SetScoreData_Patch()
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return;
-            GameSession gameSession = GameUtils.GetGameSession();
-            if (gameSession.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return;
-
-            gameSession.SaveSession();
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(PCSaveManager), "SaveFile")]
-        private static bool PCSaveManager_SaveFile_Patch(object _type, int _slot, int _dlcNumber, ref SaveLoadResult __result)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            Type type = AccessTools.TypeByName("PCSaveManager+Type");
-            if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
-            if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-
-            __result = DIYLevelSaveManager.SaveFile();
-            return false;
-        }
-
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ClientFryingContentsCosmeticDecisions), "StartSynchronising")]
         private static void ClientFryingContentsCosmeticDecisions_StartSynchronising_Patch(ClientFryingContentsCosmeticDecisions __instance,
@@ -1508,160 +1665,6 @@ namespace OC2DIYLevel
         private static void PseudoPrefabManagerStub_OnDestroy_Patch(PseudoPrefabManagerStub __instance)
         {
             PseudoPrefabManager.OnDestroy(__instance);
-        }
-
-        private static string diyLevelPath = string.Empty;
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(AssetBundleManager), "LoadAssetBundleInternal")]
-        private static void AssetBundleManager_LoadAssetBundleInternal_Patch(string assetBundleName)
-        {
-            diyLevelPath = string.Empty;
-            if (!DIYLevelAssetBundleManager.IsInitialized) return;
-            if (File.Exists(AssetBundleManager.GetStreamingAssetsPath() + "/" + assetBundleName)) return;
-
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-            {
-                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName.ToLowerInvariant() == assetBundleName);
-                if (index != -1)
-                {
-                    diyLevelPath = kv.Key;
-                    return;
-                }
-            }
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(AssetBundleManager), "LoadDependencies")]
-        private static bool AssetBundleManager_LoadDependencies_Patch(string assetBundleName, bool async,
-            AssetBundleManifest ___m_AssetBundleManifest, Dictionary<string, string[]> ___m_Dependencies)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-            {
-                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName == assetBundleName);
-                if (index != -1)
-                {
-                    string[] dependencies = kv.Value.levelInfos[index].dependencies;
-                    string[] allDependencies = dependencies
-                        .SelectMany(x => ___m_AssetBundleManifest.GetAllDependencies(x))
-                        .Concat(dependencies)
-                        .Distinct().ToArray();
-                    if (!___m_Dependencies.ContainsKey(assetBundleName))
-                    {
-                        ___m_Dependencies.Add(assetBundleName, allDependencies);
-                    }
-                    for (int j = 0; j < allDependencies.Length; j++)
-                    {
-                        typeof(AssetBundleManager)
-                            .GetMethod("LoadAssetBundleInternal", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                            .Invoke(null, new object[] { allDependencies[j], async, false });
-                    }
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(AssetBundleManager), "GetStreamingAssetsPath")]
-        private static bool AssetBundleManager_GetStreamingAssetsPath_Patch(ref string __result)
-        {
-            if (diyLevelPath != string.Empty)
-            {
-                __result = diyLevelPath;
-                return false;
-            }
-            return true;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(NetworkUtils), "LevelLoadByName")]
-        private static void NetworkUtils_LevelLoadByName_Patch(Serialisable message)
-        {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return;
-            LevelLoadByNameMessage levelLoadByNameMessage = (LevelLoadByNameMessage)message;
-            string assetBundleName = levelLoadByNameMessage.m_Scene;
-
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-            {
-                if (kv.Value.levelInfos.Contains(x => x.sceneName == assetBundleName))
-                {
-                    DIYLevelAssetBundleManager.LoadLevelClientPatch(assetBundleName);
-                    return;
-                }
-            }
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(MetaGameProgress), "ByteLoad")]
-        private static void MetaGameProgress_ByteLoad_Patch()
-        {
-            DIYLevelAssetBundleManager.Initialize();
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(FrontendDLCMenu), "RefreshDLCButtons")]
-        private static void FrontendDLCMenu_RefreshDLCButtons_Patch()
-        {
-            if (DIYLevelAssetBundleManager.IsInitialized)
-            {
-                DIYLevelEntryUI.AddUI();
-            }
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(MetaGameProgress), "GetLastSaveSlot")]
-        private static bool MetaGameProgress_GetLastSaveSlot_Patch(int _dlcNum, ref int __result)
-        {
-            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-            __result = -1;
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(MetaGameProgress), "SetLastSaveSlot")]
-        private static bool MetaGameProgress_SetLastSaveSlot_Patch(int _dlcNum)
-        {
-            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
-            return false;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(MetaGameProgress), "GetDLCSeen")]
-        private static bool MetaGameProgress_GetDLCSeen_Patch(DLCFrontendData _data, ref bool __result)
-        {
-            if (_data == DIYLevelAssetBundleManager.diyDLCFrontendData && _data != null)
-            {
-                __result = true;
-                return false;
-            }
-            return true;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(MetaGameProgress), "SetDLCSeen")]
-        private static bool MetaGameProgress_SetDLCSeen_Patch(DLCFrontendData _data)
-        {
-            if (_data == DIYLevelAssetBundleManager.diyDLCFrontendData && _data != null)
-            {
-                return false;
-            }
-            return true;
-        }
-
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(FrontendDLCMenu), "OnLoadGameButtonPressed")]
-        //[HarmonyPatch(typeof(FrontendDLCMenu), "OnNewGameButtonPressed")]
-        private static bool FrontendDLCMenu_OnLoadGameButtonPressed_Patch(DLCFrontendData dlcData)
-        {
-            if (dlcData == DIYLevelAssetBundleManager.diyDLCFrontendData && dlcData != null
-                && AnalyticsPublicizer.IsServer())
-            {
-                DIYLevelEntryUI.ShowLevelSelectionMenu.Invoke();
-                return false;
-            }
-            return true;
         }
 
         // fix: clean plate flashes at (0,?,0) when a clean plate stack spawns it

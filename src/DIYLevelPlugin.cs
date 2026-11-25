@@ -22,6 +22,7 @@ namespace OC2DIYLevel
             pluginInstance = this;
             patcher = new Harmony("dev.gua.overcooked.diylevel");
             patcher.PatchAll(typeof(Patch));
+            patcher.PatchAll(typeof(LevelEditorPatch));
             ServerMessengerPatch.Patch(patcher);
             ReversePatch.Patch(patcher);
 

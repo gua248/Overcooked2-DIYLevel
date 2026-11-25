@@ -102,7 +102,7 @@ namespace OC2DIYLevel
                 // SetupCustomXXX is also added in its Awake (patch of SetupCustomPrefabStub.Awake)
                 // since they could be prefabs to spawn during runtime
                 else if (stub is SetupCustomPrefabStub)
-                    Patch.SetupCustomPrefabStub_Awake_Patch(stub as SetupCustomPrefabStub);
+                    LevelEditorPatch.SetupCustomPrefabStub_Awake_Patch(stub as SetupCustomPrefabStub);
             }
 
             foreach (var stub in stubs)
