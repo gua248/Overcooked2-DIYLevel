@@ -40,11 +40,12 @@ namespace OC2DIYLevel
                 string text = Encoding.UTF8.GetString(array);
                 DIYLevelSaveData data = JsonUtility.FromJson<DIYLevelSaveData>(text);
                 LevelData[] levelDatas = data.levelDataJson.Select(x => JsonUtility.FromJson<LevelData>(x)).ToArray();
-                LevelInfoSO[] levelInfos = DIYLevelAssetBundleManager.GetAllLevelInfos();
+                SceneDirectoryData sceneDirectoryData = diyLevelGameSession.Progress.GetSceneDirectory();
 
                 for (int i = 0; i < levelDatas.Length; i++)
                 {
-                    int index = _data.Levels.FindIndex_Predicate(x => levelInfos[x.LevelId].sceneName == levelDatas[i].sceneName);
+                    int index = _data.Levels.FindIndex_Predicate(
+                        x => sceneDirectoryData.Scenes[x.LevelId].HasScene(levelDatas[i].sceneName));
                     if (index != -1)
                     {
                         _data.Levels[index].HighScore = levelDatas[i].highScore;
@@ -52,7 +53,8 @@ namespace OC2DIYLevel
                         _data.Levels[index].Completed = levelDatas[i].stars > 0;
                     }
                 }
-                int index1 = _data.Levels.FindIndex_Predicate(x => levelInfos[x.LevelId].sceneName == data.lastLevelEntered);
+                int index1 = _data.Levels.FindIndex_Predicate(
+                    x => sceneDirectoryData.Scenes[x.LevelId].HasScene(data.lastLevelEntered));
                 _data.LastLevelEntered = (index1 == -1) ? -1 : _data.Levels[index1].LevelId;
 
                 typeof(SaveManagerBase)
@@ -84,6 +86,7 @@ namespace OC2DIYLevel
             int _slot = diyLevelGameSession.SaveSlot;
 
             LevelInfoSO[] levelInfos = DIYLevelAssetBundleManager.GetAllLevelInfos();
+            SceneDirectoryData sceneDirectoryData = diyLevelGameSession.Progress.GetSceneDirectory();
             FileStream fileStream = null;
             try
             {
@@ -97,12 +100,15 @@ namespace OC2DIYLevel
                 LevelData[] levelDatas = new LevelData[_data.Levels.Length];
                 for (int i = 0; i < _data.Levels.Length; i++)
                 {
-                    int id = _data.Levels[i].LevelId;
-                    LevelSetInfoSO levelSetInfo = DIYLevelAssetBundleManager.levelSetInfos.Find(x => x.Value.levelInfos.Contains(levelInfos[id])).Value;
+                    int levelId = _data.Levels[i].LevelId;
+                    int index = levelInfos.FindIndex_Predicate(
+                        x => sceneDirectoryData.Scenes[levelId].HasScene(x.sceneName));
+                    LevelSetInfoSO levelSetInfo = DIYLevelAssetBundleManager.levelSetInfos.Find(
+                        x => x.Value.levelInfos.Contains(levelInfos[index])).Value;
                     LevelData levelData = new LevelData
                     {
-                        sceneName = levelInfos[id].sceneName,
-                        levelName = $"{levelSetInfo.levelSetName}/{levelInfos[id].levelName}",
+                        sceneName = levelInfos[index].sceneName,
+                        levelName = $"{levelSetInfo.levelSetName}/{levelInfos[index].levelName}",
                         highScore = _data.Levels[i].HighScore,
                         stars = _data.Levels[i].ScoreStars,
                     };
@@ -154,6 +160,11 @@ namespace OC2DIYLevel
                 .GetMethod("HideSaveIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(saveManager, null);
             return SaveLoadResult.Exists;
+        }
+
+        public static bool HasScene(this SceneDirectoryData.SceneDirectoryEntry entry, string sceneName)
+        {
+            return entry.SceneVarients.Any(x => x.SceneName == sceneName);
         }
 
         public static string GetFileAddress(int slot)

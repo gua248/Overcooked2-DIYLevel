@@ -11,7 +11,8 @@ namespace OC2DIYLevel
 {
     public static class DIYLevelEntryUI
     {
-        public static string selectedLevel = string.Empty;
+        public static LevelSetInfoSO selectedLevelSet = null;
+        public static LevelInfoSO selectedLevel = null;
 
         public static Button.ButtonClickedEvent ShowLevelSelectionMenu;
         
@@ -103,7 +104,7 @@ namespace OC2DIYLevel
             Action action = () =>
             {
                 if (AnalyticsPublicizer.IsServer())
-                    OnLevelSelected(level.sceneName);
+                    OnLevelSelected(level);
             };
             T17Button button = UIUtils.AddButton(
                 levelSelectionMenu, $"Level_{level.levelName}",
@@ -149,6 +150,7 @@ namespace OC2DIYLevel
 
         private static void OnLevelSetSelected(LevelSetInfoSO levelSet)
         {
+            selectedLevelSet = levelSet;
             if (levelSetSelectionMenu == null || levelSelectionMenu == null) return;
             T17Text text = levelSelectionMenu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
             UIUtils.SetText(text, levelSet.levelSetName, levelSet.levelSetNameZH);
@@ -166,8 +168,9 @@ namespace OC2DIYLevel
             levelSelectionMenu.Show(user, levelSetSelectionMenu, root, false);
         }
 
-        private static void OnLevelSelected(string sceneName)
+        private static void OnLevelSelected(LevelInfoSO level)
         {
+            selectedLevel = level;
             FrontendDLCMenu frontendDLCMenu = dlcSelectButton.GetType()
                 .GetField("m_buttonHandler", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(dlcSelectButton) as FrontendDLCMenu;
@@ -175,8 +178,6 @@ namespace OC2DIYLevel
             selectSaveDialog.Mode = SaveDialogMode.LoadGame;
             selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
             selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, frontendDLCMenu, null, false);
-
-            selectedLevel = sceneName;
         }
     }
 }

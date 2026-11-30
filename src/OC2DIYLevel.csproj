@@ -107,6 +107,7 @@
     <Compile Include="CustomArcade\Patch.cs" />
     <Compile Include="CustomArcade\SteamLobbyGUI.cs" />
     <Compile Include="CustomArcade\SteamLobbyManager.cs" />
+    <Compile Include="LevelEditorPatch.cs" />
     <Compile Include="LevelEditor\CustomRecipeOptionalBurgerImpl.cs" />
     <Compile Include="LevelEditor\CustomRecipeOptionalImpl.cs" />
     <Compile Include="LevelEditor\CustomRecipeOptionalPizzaImpl.cs" />

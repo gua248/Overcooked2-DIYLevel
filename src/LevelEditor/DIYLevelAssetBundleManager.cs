@@ -124,10 +124,33 @@ namespace OC2DIYLevel
             }
         }
 
-        public static SceneDirectoryData SetupSceneDirectoryData()
+        public static SceneDirectoryData SetupSceneDirectoryData(LevelSetInfoSO levelSet)
         {
-            var diyLevelSceneDirectoryData = LevelConfigSetup.SetupSceneDirectoryData(GetAllLevelInfos());
-            return diyLevelSceneDirectoryData;
+            if (levelSet == null)
+                return LevelConfigSetup.SetupSceneDirectoryData(GetAllLevelInfos());
+            else
+                return LevelConfigSetup.SetupSceneDirectoryData(levelSet);
+        }
+
+        public static void LoadWorldMapServer(string worldMapSceneName)
+        {
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null ||
+                gameSession.TypeSettings.WorldMapScene != worldMapSceneName)
+            {
+                int index = levelSetInfos.FindIndex(
+                    x => x.Value.worldMapInfo != null && x.Value.worldMapInfo.sceneName == worldMapSceneName);
+                if (index == -1)
+                    gameSession = StartEmptySession(-1);
+                else
+                    gameSession = StartEmptySession(-1, levelSetInfos[index].Value);
+            }
+            gameSession.GameModeKind = GameModes.Kind.Campaign;
+            gameSession.CommitGameModeSessionConfig();
+
+            GameMode mode = SteamLobbyManager.isHosting ? GameMode.Party : GameMode.Campaign;
+            ServerGameSetup.Mode = mode;
+            ServerMessengerPublicizer.LoadLevel(worldMapSceneName, GameState.CampaignMap, true, GameState.RunMapUnfoldRoutine);
         }
 
         public static void LoadLevelServer(string sceneName)
@@ -146,6 +169,24 @@ namespace OC2DIYLevel
             ServerMessengerPublicizer.LoadLevel(sceneName, GameState.LoadKitchen, true, GameState.RunKitchen);
         }
 
+        public static void LoadWorldMapClientPatch(string worldMapSceneName)
+        {
+            GameSession gameSession = GameUtils.GetGameSession();
+            if (gameSession == null ||
+                gameSession.TypeSettings.WorldMapScene != worldMapSceneName)
+            {
+                int index = levelSetInfos.FindIndex(
+                    x => x.Value.worldMapInfo != null && x.Value.worldMapInfo.sceneName == worldMapSceneName);
+                if (index == -1)
+                    gameSession = StartEmptySession(-1);
+                else
+                    gameSession = StartEmptySession(-1, levelSetInfos[index].Value);
+            }
+            //DIYLevelSaveManager.LoadData();
+            var _data = gameSession.Progress.SaveableData;
+            gameSession.Progress.LoadFromNetwork(_data);
+        }
+
         public static void LoadLevelClientPatch(string sceneName)
         {
             GameSession gameSession = GameUtils.GetGameSession();
@@ -154,11 +195,8 @@ namespace OC2DIYLevel
             {
                 gameSession = StartEmptySession(-1);
             }
-            DIYLevelSaveManager.LoadData();
+            //DIYLevelSaveManager.LoadData();
             var _data = gameSession.Progress.SaveableData;
-            LevelInfoSO[] levelInfos = GetAllLevelInfos();
-            int index1 = _data.Levels.FindIndex_Predicate(x => levelInfos[x.LevelId].sceneName == sceneName);
-            _data.LastLevelEntered = (index1 == -1) ? -1 : _data.Levels[index1].LevelId;
             gameSession.Progress.LoadFromNetwork(_data);
 
             int playerCount = ClientUserSystem.m_Users.Count;
@@ -172,13 +210,7 @@ namespace OC2DIYLevel
             }
         }
 
-        //public static void LoadLevelServer(LevelSetInfoSO levelSet, LevelInfoSO level, int playerCount)
-        //{
-        //    //string levelFullName = string.Format("DIYLevel/{0}/{1}", levelSet.levelSetName, level.sceneName);
-        //    LoadLevelServer(level.sceneName);
-        //}
-
-        public static GameSession StartEmptySession(int slot)
+        public static GameSession StartEmptySession(int slot, LevelSetInfoSO levelSet = null)
         {
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession != null)
@@ -190,13 +222,15 @@ namespace OC2DIYLevel
             GameObject obj = diyLevelGameSessionPrefab.InstantiateOnParent(null, true);
             GameSession gameSession1 = obj.GetComponent<GameSession>();
             gameSession1.TypeSettings.Type = GameSession.GameType.Cooperative;
+            if (levelSet != null && levelSet.worldMapInfo != null)
+                gameSession1.TypeSettings.WorldMapScene = levelSet.worldMapInfo.sceneName;
             gameSession1.SaveSlot = slot;
             gameSession1.GetType()
                 .GetField("m_DLCId", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(gameSession1, diyLevelDLCId);
             typeof(GameProgress)
                 .GetField("m_sceneDirectory", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .SetValue(gameSession1.Progress, SetupSceneDirectoryData());
+                .SetValue(gameSession1.Progress, SetupSceneDirectoryData(levelSet));
             typeof(GameProgress)
                 .GetMethod("Awake", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(gameSession1.Progress, null);
@@ -204,6 +238,9 @@ namespace OC2DIYLevel
             gameSession1.Progress.SetNGPlusDialogShown(gameSession1.Progress.SaveableData);
             foreach (var level in gameSession1.Progress.SaveableData.Levels)
             {
+                level.Purchased = true;
+                level.Revealed = true;
+                level.ObjectivesCompleted = true;
                 level.NGPEnabled = true;
             }
             return gameSession1;
