@@ -12,7 +12,7 @@ namespace OC2DIYLevel
     public static class DIYLevelEntryUI
     {
         public static LevelSetInfoSO selectedLevelSet = null;
-        public static LevelInfoSO selectedLevel = null;
+        //public static LevelInfoSO selectedLevel = null;
 
         public static Button.ButtonClickedEvent ShowLevelSelectionMenu;
         
@@ -98,20 +98,20 @@ namespace OC2DIYLevel
             return button;
         }
 
-        private static T17Button AddLevelButton(LevelInfoSO level)
-        {
-            if (levelSelectionMenu == null) return null;
-            Action action = () =>
-            {
-                if (AnalyticsPublicizer.IsServer())
-                    OnLevelSelected(level);
-            };
-            T17Button button = UIUtils.AddButton(
-                levelSelectionMenu, $"Level_{level.levelName}",
-                level.levelName, level.levelNameZH,
-                action);
-            return button;
-        }
+        //private static T17Button AddLevelButton(LevelInfoSO level)
+        //{
+        //    if (levelSelectionMenu == null) return null;
+        //    Action action = () =>
+        //    {
+        //        if (AnalyticsPublicizer.IsServer())
+        //            OnLevelSelected(level);
+        //    };
+        //    T17Button button = UIUtils.AddButton(
+        //        levelSelectionMenu, $"Level_{level.levelName}",
+        //        level.levelName, level.levelNameZH,
+        //        action);
+        //    return button;
+        //}
 
         private static void AddLevelSetSelectionUI()
         {
@@ -151,26 +151,23 @@ namespace OC2DIYLevel
         private static void OnLevelSetSelected(LevelSetInfoSO levelSet)
         {
             selectedLevelSet = levelSet;
-            if (levelSetSelectionMenu == null || levelSelectionMenu == null) return;
-            T17Text text = levelSelectionMenu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
-            UIUtils.SetText(text, levelSet.levelSetName, levelSet.levelSetNameZH);
-            UIUtils.ClearAllMenuContent(levelSelectionMenu);
-            foreach (var level in levelSet.levelInfos)
-            {
-                T17Button levelButton = AddLevelButton(level);
-            }
 
-            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
-            GamepadUser user = (GamepadUser)frontendRootMenu.GetType()
-                .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(frontendRootMenu);
-            levelSelectionMenu.Show(user, levelSetSelectionMenu, root, false);
-        }
+            //if (levelSetSelectionMenu == null || levelSelectionMenu == null) return;
+            //T17Text text = levelSelectionMenu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
+            //UIUtils.SetText(text, levelSet.levelSetName, levelSet.levelSetNameZH);
+            //UIUtils.ClearAllMenuContent(levelSelectionMenu);
+            //foreach (var level in levelSet.levelInfos)
+            //{
+            //    T17Button levelButton = AddLevelButton(level);
+            //}
 
-        private static void OnLevelSelected(LevelInfoSO level)
-        {
-            selectedLevel = level;
+            //GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
+            //FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
+            //GamepadUser user = (GamepadUser)frontendRootMenu.GetType()
+            //    .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+            //    .GetValue(frontendRootMenu);
+            //levelSelectionMenu.Show(user, levelSetSelectionMenu, root, false);
+
             FrontendDLCMenu frontendDLCMenu = dlcSelectButton.GetType()
                 .GetField("m_buttonHandler", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(dlcSelectButton) as FrontendDLCMenu;
@@ -179,5 +176,17 @@ namespace OC2DIYLevel
             selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
             selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, frontendDLCMenu, null, false);
         }
+
+        //private static void OnLevelSelected(LevelInfoSO level)
+        //{
+        //    selectedLevel = level;
+        //    FrontendDLCMenu frontendDLCMenu = dlcSelectButton.GetType()
+        //        .GetField("m_buttonHandler", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+        //        .GetValue(dlcSelectButton) as FrontendDLCMenu;
+        //    SelectSaveDialog selectSaveDialog = T17FrontendFlow.Instance.gameObject.RequireComponentRecursive<SelectSaveDialog>();
+        //    selectSaveDialog.Mode = SaveDialogMode.LoadGame;
+        //    selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
+        //    selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, frontendDLCMenu, null, false);
+        //}
     }
 }
