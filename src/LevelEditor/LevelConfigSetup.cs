@@ -168,7 +168,20 @@ namespace OC2DIYLevel
                     .SetValue(obj, m_waves);
                 HordeWavesData waves = (HordeWavesData)obj;
                 hordeLevelConfig.m_waves = waves;
-                hordeLevelConfig.m_recipeMoney = BuildRecipeMoneyData(hordeLevelConfig);
+            }
+
+            List<RecipeList.Entry> allEntriesDeduplicated = new List<RecipeList.Entry>();
+            foreach (var entry in allEntries)
+                if (!allEntriesDeduplicated.Any(x => x.m_order.Equals(entry.m_order)))
+                    allEntriesDeduplicated.Add(entry);
+            if (levelConfig is KitchenLevelConfigBase)
+            {
+                KitchenLevelConfigBase kitchenLevelConfigBase = levelConfig as KitchenLevelConfigBase;
+                kitchenLevelConfigBase.m_survivalConfig.m_recipeTimes = BuildSurvivalRecipeTimes(kitchenLevelConfigBase, allEntriesDeduplicated);
+            }
+            if (hordeLevelConfig != null)
+            {
+                hordeLevelConfig.m_recipeMoney = BuildRecipeMoneyData(hordeLevelConfig, allEntriesDeduplicated);
             }
 
             RecipeMatchList theRecipeMatchList = configTemplate.m_recipeMatchingList;
@@ -205,11 +218,7 @@ namespace OC2DIYLevel
                 }
             }
 
-            List<OrderDefinitionNode> allEntriesDeduplicated = new List<OrderDefinitionNode>();
-            foreach (var entry in allEntries)
-                if (!allEntriesDeduplicated.Any(x => x.Equals(entry.m_order)))
-                    allEntriesDeduplicated.Add(entry.m_order);
-            newRecipeMatchListItems.AddRange(allEntriesDeduplicated);
+            newRecipeMatchListItems.AddRange(allEntriesDeduplicated.Select(x => x.m_order));
 
             // for optional burgers/pizzas/...
             // the preparation container prefab is built in GetOrderDefinitionNodeCustomRecipeOptional()
@@ -264,6 +273,7 @@ namespace OC2DIYLevel
                 entry.Label = string.Format("\"{0}\"", UIUtils.GetLocalizedText(levelInfo.levelName, levelInfo.levelNameZH));
                 entry.LoadScreenOverride = levelInfo.screenshot;
                 entry.AvailableInLobby = false;
+                entry.m_supportedGameModes = levelInfo.levelType == LevelInfoSO.LevelType.Horde ? 1 : -1;
                 entry.SceneVarients = new SceneDirectoryData.PerPlayerCountDirectoryEntry[4];
                 for (int i = 0; i < 4; i++)
                 {
@@ -291,27 +301,36 @@ namespace OC2DIYLevel
             return diyLevelSceneDirectoryData;
         }
 
-        private static RecipeMoneyData BuildRecipeMoneyData(HordeLevelConfig hordeLevelConfig)
+        private static RecipeMoneyData BuildRecipeMoneyData(HordeLevelConfig hordeLevelConfig, List<RecipeList.Entry> allEntries)
         {
-            HordeWavesData waves = hordeLevelConfig.m_waves;
             RecipeMoneyData recipeMoneyData = ScriptableObject.CreateInstance<RecipeMoneyData>();
             recipeMoneyData.name = hordeLevelConfig.name;
-            List<RecipeList.Entry> recipes = new List<RecipeList.Entry>();
-            var m_waves = (List<HordeWaveData>)typeof(HordeWavesData)
-                .GetField("m_waves", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(waves);
-            foreach (var wave in m_waves)
-                foreach (var entry in wave.m_recipes.m_recipes)
-                    if (!recipes.Any(x => x.m_order.Equals(entry.m_order)))
-                        recipes.Add(entry);
-
             typeof(RecipeMoneyData)
                 .GetField("m_keys", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(recipeMoneyData, recipes.Select(x => x.m_order).ToList());
+                .SetValue(recipeMoneyData, allEntries.Select(x => x.m_order).ToList());
             typeof(RecipeMoneyData)
                 .GetField("m_values", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(recipeMoneyData, recipes.Select(x => x.m_scoreForMeal).ToList());
+                .SetValue(recipeMoneyData, allEntries.Select(x => x.m_scoreForMeal).ToList());
             return recipeMoneyData;
+        }
+
+        private static RecipeIntData BuildSurvivalRecipeTimes(KitchenLevelConfigBase config, List<RecipeList.Entry> allEntries)
+        {
+            RecipeIntData recipeIntData = ScriptableObject.CreateInstance<RecipeIntData>();
+            recipeIntData.name = config.name;
+            typeof(RecipeIntData)
+                .GetField("m_recipeFailedPenalty", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(recipeIntData, 10);
+            typeof(RecipeIntData)
+                .GetField("m_recipeDeliveryBonuses", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(recipeIntData, new int[] { -1, 0, 1 });
+            typeof(RecipeIntData)
+                .GetField("m_keys", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(recipeIntData, allEntries.Select(x => x.m_order).ToList());
+            typeof(RecipeIntData)
+                .GetField("m_values", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(recipeIntData, allEntries.Select(x => x.m_scoreForMeal / 10).ToList());
+            return recipeIntData;
         }
     }
 }
