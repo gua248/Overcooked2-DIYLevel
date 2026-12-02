@@ -27,6 +27,10 @@ namespace OC2DIYLevel
 
         public static List<KeyValuePair<string, LevelSetInfoSO>> levelSetInfos;
 
+        public static readonly string defaultWorldMap = "worldmap_default";
+        public static string defaultWorldMapPath;
+        public static string[] defaultWorldMapDependencies = new[] { "bundle47" };
+
         public static LevelInfoSO[] GetAllLevelInfos()
         {
             return levelSetInfos.SelectMany(x => x.Value.levelInfos).ToArray();
@@ -51,7 +55,8 @@ namespace OC2DIYLevel
             Instance = gameObject.GetComponent<DIYLevelAssetBundleManager>();
 
             string rootPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            
+            defaultWorldMapPath = rootPath;
+
             string path = Path.Combine(rootPath, "common");
             if (!File.Exists(path))
             {
@@ -132,25 +137,22 @@ namespace OC2DIYLevel
                 return LevelConfigSetup.SetupSceneDirectoryData(levelSet);
         }
 
-        public static void LoadWorldMapServer(string worldMapSceneName)
+        public static void LoadWorldMapServer(LevelSetInfoSO levelSet)
         {
+            string worldMapSceneName = levelSet.worldMapInfo == null ? defaultWorldMap : levelSet.worldMapInfo.sceneName;
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession == null ||
                 gameSession.TypeSettings.WorldMapScene != worldMapSceneName)
             {
-                int index = levelSetInfos.FindIndex(
-                    x => x.Value.worldMapInfo != null && x.Value.worldMapInfo.sceneName == worldMapSceneName);
-                if (index == -1)
-                    gameSession = StartEmptySession(-1);
-                else
-                    gameSession = StartEmptySession(-1, levelSetInfos[index].Value);
+                gameSession = StartEmptySession(-1, levelSet);
             }
             gameSession.GameModeKind = GameModes.Kind.Campaign;
             gameSession.CommitGameModeSessionConfig();
 
             GameMode mode = SteamLobbyManager.isHosting ? GameMode.Party : GameMode.Campaign;
             ServerGameSetup.Mode = mode;
-            ServerMessengerPublicizer.LoadLevel(worldMapSceneName, GameState.CampaignMap, true, GameState.RunMapUnfoldRoutine);
+            string message = levelSet.worldMapInfo == null ? defaultWorldMap + "_" + levelSet.uid : worldMapSceneName;
+            ServerMessengerPublicizer.LoadLevel(message, GameState.CampaignMap, true, GameState.RunMapUnfoldRoutine);
         }
 
         public static void LoadLevelServer(string sceneName)
@@ -169,18 +171,14 @@ namespace OC2DIYLevel
             ServerMessengerPublicizer.LoadLevel(sceneName, GameState.LoadKitchen, true, GameState.RunKitchen);
         }
 
-        public static void LoadWorldMapClientPatch(string worldMapSceneName)
+        public static void LoadWorldMapClientPatch(LevelSetInfoSO levelSet)
         {
+            string worldMapSceneName = levelSet.worldMapInfo == null ? defaultWorldMap : levelSet.worldMapInfo.sceneName;
             GameSession gameSession = GameUtils.GetGameSession();
             if (gameSession == null ||
                 gameSession.TypeSettings.WorldMapScene != worldMapSceneName)
             {
-                int index = levelSetInfos.FindIndex(
-                    x => x.Value.worldMapInfo != null && x.Value.worldMapInfo.sceneName == worldMapSceneName);
-                if (index == -1)
-                    gameSession = StartEmptySession(-1);
-                else
-                    gameSession = StartEmptySession(-1, levelSetInfos[index].Value);
+                gameSession = StartEmptySession(-1, levelSet);
             }
             //DIYLevelSaveManager.LoadData();
             var _data = gameSession.Progress.SaveableData;
@@ -222,8 +220,11 @@ namespace OC2DIYLevel
             GameObject obj = diyLevelGameSessionPrefab.InstantiateOnParent(null, true);
             GameSession gameSession1 = obj.GetComponent<GameSession>();
             gameSession1.TypeSettings.Type = GameSession.GameType.Cooperative;
-            if (levelSet != null && levelSet.worldMapInfo != null)
-                gameSession1.TypeSettings.WorldMapScene = levelSet.worldMapInfo.sceneName;
+            if (levelSet != null)
+            {
+                string worldMapSceneName = levelSet.worldMapInfo == null ? defaultWorldMap : levelSet.worldMapInfo.sceneName;
+                gameSession1.TypeSettings.WorldMapScene = worldMapSceneName;
+            }
             gameSession1.SaveSlot = slot;
             gameSession1.GetType()
                 .GetField("m_DLCId", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)

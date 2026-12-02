@@ -18,6 +18,16 @@ namespace OC2DIYLevel
     public static class LevelEditorPatch
     {
         [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerMapAvatarControls), "RotateTowardsNextLevel")]
+        private static bool ServerMapAvatarControls_RotateTowardsNextLevel_Patch(ServerMapAvatarControls __instance)
+        {
+            if (!WorldMapPseudoPrefabManager.isInCustomWorldMap) return true;
+
+            __instance.transform.rotation = Quaternion.LookRotation(Vector3.right, __instance.transform.up);
+            return false;
+        }
+
+        [HarmonyPrefix]
         [HarmonyPatch(typeof(GameSession), "HasShownMetaDialog")]
         private static bool GameSession_HasShownMetaDialog_Patch(ref bool __result)
         {

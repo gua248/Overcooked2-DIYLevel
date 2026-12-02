@@ -147,14 +147,7 @@ namespace OC2DIYLevel
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             if (session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            if (DIYLevelEntryUI.selectedLevel.sceneName.StartsWith("s_testing"))
-            {
-                DIYLevelAssetBundleManager.LoadWorldMapServer("worldmap_testing");
-            }
-            else
-            {
-                DIYLevelAssetBundleManager.LoadLevelServer(DIYLevelEntryUI.selectedLevel.sceneName);
-            }
+            DIYLevelAssetBundleManager.LoadWorldMapServer(DIYLevelEntryUI.selectedLevelSet);
 
             if (T17FrontendFlow.Instance != null)
             {
@@ -287,6 +280,12 @@ namespace OC2DIYLevel
             if (!DIYLevelAssetBundleManager.IsInitialized) return;
             if (File.Exists(AssetBundleManager.GetStreamingAssetsPath() + "/" + assetBundleName)) return;
 
+            if (assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap)
+            {
+                diyLevelPath = DIYLevelAssetBundleManager.defaultWorldMapPath;
+                return;
+            }
+
             foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
             {
                 if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName.ToLowerInvariant() == assetBundleName)
@@ -309,37 +308,46 @@ namespace OC2DIYLevel
             AssetBundleManifest ___m_AssetBundleManifest, Dictionary<string, string[]> ___m_Dependencies)
         {
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
+            string[] dependencies = null;
+            if (assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap)
             {
-                string[] dependencies = null;
-                if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName.ToLowerInvariant() == assetBundleName)
+                dependencies = DIYLevelAssetBundleManager.defaultWorldMapDependencies;
+            }
+            else
+            {
+                foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
                 {
-                    dependencies = kv.Value.worldMapInfo.dependencies;
-                }
-                else
-                {
+                    if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName.ToLowerInvariant() == assetBundleName)
+                    {
+                        dependencies = kv.Value.worldMapInfo.dependencies;
+                        break;
+                    }
                     int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName.ToLowerInvariant() == assetBundleName);
                     if (index != -1)
+                    {
                         dependencies = kv.Value.levelInfos[index].dependencies;
+                        break;
+                    }
                 }
-                if (dependencies != null)
+            }
+
+            if (dependencies != null)
+            {
+                string[] allDependencies = dependencies
+                    .SelectMany(x => ___m_AssetBundleManifest.GetAllDependencies(x))
+                    .Concat(dependencies)
+                    .Distinct().ToArray();
+                if (!___m_Dependencies.ContainsKey(assetBundleName))
                 {
-                    string[] allDependencies = dependencies
-                        .SelectMany(x => ___m_AssetBundleManifest.GetAllDependencies(x))
-                        .Concat(dependencies)
-                        .Distinct().ToArray();
-                    if (!___m_Dependencies.ContainsKey(assetBundleName))
-                    {
-                        ___m_Dependencies.Add(assetBundleName, allDependencies);
-                    }
-                    for (int j = 0; j < allDependencies.Length; j++)
-                    {
-                        typeof(AssetBundleManager)
-                            .GetMethod("LoadAssetBundleInternal", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                            .Invoke(null, new object[] { allDependencies[j], async, false });
-                    }
-                    return false;
+                    ___m_Dependencies.Add(assetBundleName, allDependencies);
                 }
+                for (int j = 0; j < allDependencies.Length; j++)
+                {
+                    typeof(AssetBundleManager)
+                        .GetMethod("LoadAssetBundleInternal", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                        .Invoke(null, new object[] { allDependencies[j], async, false });
+                }
+                return false;
             }
             return true;
         }
@@ -364,11 +372,28 @@ namespace OC2DIYLevel
             LevelLoadByNameMessage levelLoadByNameMessage = (LevelLoadByNameMessage)message;
             string assetBundleName = levelLoadByNameMessage.m_Scene;
 
+            if (assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap)
+                return;
+
+            if (assetBundleName.StartsWith(DIYLevelAssetBundleManager.defaultWorldMap + "_"))
+            {
+                string uid = assetBundleName.Substring(DIYLevelAssetBundleManager.defaultWorldMap.Length + 1);
+                foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
+                {
+                    if (kv.Value.uid == uid)
+                    {
+                        levelLoadByNameMessage.m_Scene = DIYLevelAssetBundleManager.defaultWorldMap;
+                        DIYLevelAssetBundleManager.LoadWorldMapClientPatch(kv.Value);
+                        return;
+                    }
+                }
+            }
+
             foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
             {
                 if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName == assetBundleName)
                 {
-                    DIYLevelAssetBundleManager.LoadWorldMapClientPatch(assetBundleName);
+                    DIYLevelAssetBundleManager.LoadWorldMapClientPatch(kv.Value);
                     return;
                 }
                 if (kv.Value.levelInfos.Contains(x => x.sceneName == assetBundleName))
