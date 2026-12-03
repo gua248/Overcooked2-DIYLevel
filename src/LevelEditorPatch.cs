@@ -17,11 +17,58 @@ namespace OC2DIYLevel
 {
     public static class LevelEditorPatch
     {
+        // fix: refresh respawnable counters of a utensil if its initial counter is disabled/destroyed
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(ServerUtensilRespawnBehaviour), "GetFreeAttachStation")]
+        private static void ServerUtensilRespawnBehaviour_GetFreeAttachStation_Prefix(ServerUtensilRespawnBehaviour __instance,
+            ServerAttachStation ___m_IdealSpawnLocation, ref ServerAttachStation[] ___m_allRespawnStations)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            if (___m_IdealSpawnLocation == null || !___m_IdealSpawnLocation.isActiveAndEnabled)
+            {
+                ___m_allRespawnStations = ServerUtensilRespawnBehaviour_GetRespawnStations(__instance);
+            }
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerUtensilRespawnBehaviour), "GetFreeAttachStation")]
+        private static void ServerUtensilRespawnBehaviour_GetFreeAttachStation_PostFix(
+            ref ServerAttachStation ___m_IdealSpawnLocation, ServerAttachStation __result)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            if (___m_IdealSpawnLocation == null || !___m_IdealSpawnLocation.isActiveAndEnabled)
+            {
+                ___m_IdealSpawnLocation = __result;
+            }
+        }
+
+        [HarmonyTranspiler]
+        [HarmonyPatch(typeof(ServerUtensilRespawnBehaviour), "GetFreeAttachStation")]
+        private static IEnumerable<CodeInstruction> ServerUtensilRespawnBehaviour_GetFreeAttachStation_Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var codes = instructions.ToList();
+
+            codes.InsertRange(21, new[]
+            {
+                new CodeInstruction(OpCodes.Ldloc_S, codes[21].operand),
+                new CodeInstruction(OpCodes.Ldnull),
+                new CodeInstruction(
+                    OpCodes.Call,
+                    AccessTools.Method(
+                        typeof(UnityEngine.Object),
+                        "op_Inequality",
+                        new[] { typeof(UnityEngine.Object), typeof(UnityEngine.Object) })),
+                new CodeInstruction(OpCodes.Brfalse, codes[23].operand)
+            });
+
+            return codes;
+        }
+
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerMapAvatarControls), "RotateTowardsNextLevel")]
         private static bool ServerMapAvatarControls_RotateTowardsNextLevel_Patch(ServerMapAvatarControls __instance)
         {
-            if (!WorldMapPseudoPrefabManager.isInCustomWorldMap) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             __instance.transform.rotation = Quaternion.LookRotation(Vector3.right, __instance.transform.up);
             return false;
@@ -31,7 +78,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(GameSession), "HasShownMetaDialog")]
         private static bool GameSession_HasShownMetaDialog_Patch(ref bool __result)
         {
-            if (!WorldMapPseudoPrefabManager.isInCustomWorldMap) return true;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return true;
 
             __result = true;
             return false;
@@ -39,7 +86,7 @@ namespace OC2DIYLevel
 
         [HarmonyTranspiler]
         [HarmonyPatch(typeof(ClientWorldMapFlowController), "OnGameStateChanged")]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> ClientWorldMapFlowController_OnGameStateChanged_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var codes = instructions.ToList();
 
@@ -1325,6 +1372,9 @@ namespace OC2DIYLevel
             List<ReversePatchPair> patches = new List<ReversePatchPair>
             {
                 new ReversePatchPair(
+                    AccessTools.Method(typeof(ServerUtensilRespawnBehaviour), "GetRespawnStations"),
+                    AccessTools.Method(typeof(ReversePatch), nameof(ServerUtensilRespawnBehaviour_GetRespawnStations))),
+                new ReversePatchPair(
                     AccessTools.Method(typeof(GameUtils), "GetAllOrderNodes"),
                     AccessTools.Method(typeof(ReversePatch), nameof(GameUtils_GetAllOrderNodes))),
                 new ReversePatchPair(
@@ -1346,6 +1396,12 @@ namespace OC2DIYLevel
                 harmony.CreateReversePatcher(patch.Original, patch.Stub).Patch();
                 DIYLevelPlugin.Log("Reverse Patched: " + patch.Original.FullDescription() + " -> " + patch.Stub.FullDescription());
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static ServerAttachStation[] ServerUtensilRespawnBehaviour_GetRespawnStations(ServerUtensilRespawnBehaviour instance)
+        {
+            throw new NotImplementedException("It should be replaced by Harmony");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
