@@ -1,4 +1,5 @@
-﻿using LevelEditorStub;
+﻿using GameModes.Horde;
+using LevelEditorStub;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +20,9 @@ namespace OC2DIYLevel
         {
             PseudoPrefabWorldMapNodeStub nodeStub = (PseudoPrefabWorldMapNodeStub)stub;
             childGameObject.GetComponent<LevelPortalMapNode>().m_levelIndex = nodeStub.levelIndex;
-            if (WorldMapPseudoPrefabManager.stub.worldMapInfo.levelSetInfo.levelInfos[nodeStub.levelIndex].levelType == LevelInfoSO.LevelType.Horde)
+            SceneDirectoryData sceneDirectoryData = WorldMapPseudoPrefabManager.stub.FlowManagerGO.GetComponent<WorldMapFlowController>().GetSceneDirectory();
+            if (sceneDirectoryData != null && 
+                sceneDirectoryData.Scenes[nodeStub.levelIndex].SceneVarients[0].LevelConfig is HordeLevelConfig)
             {
                 Material defaultMat = PseudoPrefabManagerBase.LoadAsset<Material>(nodeStub.defaultMatSO);
                 Mesh defaultMesh = PseudoPrefabManagerBase.LoadAsset<Mesh>(nodeStub.defaultMeshSO);
