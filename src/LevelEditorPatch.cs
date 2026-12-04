@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using GameModes.Horde;
+using HarmonyLib;
 using LevelEditorStub;
 using OC2DIYLevel.Extension;
 using OrderController;
@@ -8,7 +9,6 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
-using System.Text;
 using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
 using static OC2DIYLevel.ReversePatch;
@@ -17,6 +17,27 @@ namespace OC2DIYLevel
 {
     public static class LevelEditorPatch
     {
+        // feat: send trigger to FlowController at horde wave start & end
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(HordeFlowMessage), "BeginWave")]
+        private static void HordeFlowMessage_BeginWave_Patch(int waveIndex)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            Component flowController = GameUtils.GetFlowController() as Component;
+            if (flowController != null)
+                flowController.gameObject.SendTrigger("BeginWave" + waveIndex.ToString());
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(HordeFlowMessage), "EndWave")]
+        private static void HordeFlowMessage_EndWave_Patch(int waveIndex)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            Component flowController = GameUtils.GetFlowController() as Component;
+            if (flowController != null)
+                flowController.gameObject.SendTrigger("EndWave" + waveIndex.ToString());
+        }
+
         // fix: refresh respawnable counters of a utensil if its initial counter is disabled/destroyed
         [HarmonyPrefix]
         [HarmonyPatch(typeof(ServerUtensilRespawnBehaviour), "GetFreeAttachStation")]
