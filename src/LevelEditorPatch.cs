@@ -17,6 +17,98 @@ namespace OC2DIYLevel
 {
     public static class LevelEditorPatch
     {
+        // feat: add horde wave interval limit
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerHordeFlowController), "AnyAlive")]
+        private static void ServerHordeFlowController_AnyAlive_Patch(ServerHordeFlowController __instance, 
+            ref bool __result,
+            int ___m_waveIndex, HordeLevelConfig ___m_levelConfig, double ___m_waveTime)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            HordeWavePatchHelper helper = __instance.GetComponent<HordeWavePatchHelper>();
+            if (helper == null) return;
+            if (!__result)
+            {
+                return;
+            }
+            if (helper.lastWaveIndex < ___m_waveIndex)
+            {
+                helper.lastWaveIndex = ___m_waveIndex;
+                helper.allEnemySpawnedtime = ___m_waveTime;
+                helper.waveIntervalLimit = 0;
+                if (___m_waveIndex != ___m_levelConfig.m_waves.Count - 1 &&
+                    helper.waveIntervalLimits != null &&
+                    helper.waveIntervalLimits.Length > ___m_waveIndex)
+                {
+                    helper.waveIntervalLimit = helper.waveIntervalLimits[___m_waveIndex];
+                }
+            }
+            if (helper.waveIntervalLimit > 0 &&
+                ___m_waveTime - helper.allEnemySpawnedtime >= helper.waveIntervalLimit)
+            {
+                __result = false;
+                return;
+            }
+        }
+
+        // fix: enemies from previous waves eat orders from their spawned wave
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(HordeFlowMessage), "Spawn")]
+        private static void HordeFlowMessage_Spawn_Patch(GameObject enemy)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            Component flowController = GameUtils.GetFlowController() as Component;
+            if (flowController != null)
+            {
+                HordeWavePatchHelper helper = flowController.GetComponent<HordeWavePatchHelper>();
+                ServerHordeFlowController controller = flowController.GetComponent<ServerHordeFlowController>();
+                if (helper != null && controller != null)
+                {
+                    int index = (int)typeof(ServerHordeFlowController)
+                        .GetField("m_waveIndex", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(controller);
+                    helper.enemyWaveDict.SafeAdd(enemy, index);
+                }
+            }
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(HordeFlowMessage), "EntryAdded")]
+        private static void HordeFlowMessage_EntryAdded_Patch(ref HordeFlowMessage message, int index)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            Component flowController = GameUtils.GetFlowController() as Component;
+            if (flowController == null) return;
+
+            HordeWavePatchHelper helper = flowController.GetComponent<HordeWavePatchHelper>();
+            ServerHordeFlowController controller = flowController.GetComponent<ServerHordeFlowController>();
+            if (helper == null || controller == null) return;
+
+            ServerHordeEnemy[] m_enemies = (ServerHordeEnemy[])typeof(ServerHordeFlowController)
+                .GetField("m_enemies", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(controller);
+            int waveIndex = (int)typeof(ServerHordeFlowController)
+                .GetField("m_waveIndex", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(controller);
+            ServerHordeEnemy enemy = m_enemies[index];
+            if (enemy != null && helper.enemyWaveDict.ContainsKey(enemy.gameObject))
+            {
+                int waveIndexEnemy = helper.enemyWaveDict[enemy.gameObject];
+                if (waveIndex != waveIndexEnemy)
+                {
+                    HordeLevelConfig m_levelConfig = (HordeLevelConfig)typeof(ServerHordeFlowController)
+                        .GetField("m_levelConfig", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(controller);
+                    RecipeList.Entry entry = m_levelConfig.m_waves[waveIndexEnemy].m_recipes.m_recipes.GetRandomElement();
+                    RecipeList.Entry[] m_entries = (RecipeList.Entry[])typeof(ServerHordeFlowController)
+                        .GetField("m_entries", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(controller);
+                    m_entries[index] = entry;
+                    message.m_entry = entry;
+                }
+            }
+        }
+
         // feat: send trigger to FlowController at horde wave start & end
         [HarmonyPostfix]
         [HarmonyPatch(typeof(HordeFlowMessage), "BeginWave")]
