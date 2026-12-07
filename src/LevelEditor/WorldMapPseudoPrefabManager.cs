@@ -65,6 +65,7 @@ namespace OC2DIYLevel
         {
             Component component;
             component = stub.AudioManagerGO.GetComponent<AudioManager>();
+            (component as AudioManager).m_audioMixer = GameUtils.GetGameMetaEnvironment().RequestComponent<ManagerDirectory>().RequestManager<AudioManager>().m_audioMixer;
             AudioDirectoryData[] m_audioDirectories = new AudioDirectoryData[stub.worldMapInfo.audioDirectorySOs.Length];
             for (int i = 0; i < stub.worldMapInfo.audioDirectorySOs.Length; i++)
             {
