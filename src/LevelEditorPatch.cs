@@ -17,6 +17,68 @@ namespace OC2DIYLevel
 {
     public static class LevelEditorPatch
     {
+        // fix: support PipeAnimator for PseudoPrefab pipes
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(PipeAnimator), "Awake")]
+        private static void PipeAnimator_Awake_Patch(
+            PipeAnimatorData[] ___m_datas, ref Renderer[] ___m_renderers, ref Array ___m_rendererRanges)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+
+            List<Renderer> list = new List<Renderer>();
+            int[,] m_rendererRanges = new int[___m_datas.Length, 2];
+            int num = 0;
+            while (___m_datas != null && num < ___m_datas.Length)
+            {
+                PipeAnimatorData pipeAnimatorData = ___m_datas[num];
+                if (pipeAnimatorData != null)
+                {
+                    m_rendererRanges[num, 0] = list.Count;
+                    Renderer renderer = pipeAnimatorData.gameObject.RequestComponent<Renderer>();
+                    if (renderer != null)
+                    {
+                        list.Add(renderer);
+                    }
+                    int childCount = ___m_datas[num].transform.childCount;
+                    for (int i = 0; i < childCount; i++)
+                    {
+                        Transform child = ___m_datas[num].transform.GetChild(i);
+                        renderer = child.gameObject.RequestComponent<Renderer>();
+                        if (renderer != null)
+                        {
+                            list.Add(renderer);
+                        }
+                        // patch
+                        PseudoPrefab pseudoPrefab = child.GetComponent<PseudoPrefab>();
+                        if (pseudoPrefab != null && pseudoPrefab.childGameObject != null)
+                        {
+                            renderer = pseudoPrefab.childGameObject.RequestComponent<Renderer>();
+                            if (renderer != null)
+                            {
+                                list.Add(renderer);
+                            }
+                        }
+                        // patch
+                    }
+                    m_rendererRanges[num, 1] = Mathf.Max(0, list.Count - m_rendererRanges[num, 0]);
+                }
+                num++;
+            }
+            Type rangeType = ___m_rendererRanges.GetType().GetElementType();
+            var firstField = AccessTools.Field(rangeType, "m_first");
+            var countField = AccessTools.Field(rangeType, "m_count");
+            Array ranges = Array.CreateInstance(rangeType, ___m_datas.Length);
+            for (int i = 0; i < ranges.Length; i++)
+            {
+                object range = Activator.CreateInstance(rangeType);
+                firstField.SetValue(range, m_rendererRanges[i, 0]);
+                countField.SetValue(range, m_rendererRanges[i, 1]);
+                ranges.SetValue(range, i);
+            }
+            ___m_rendererRanges = ranges;
+            ___m_renderers = list.ToArray();
+        }
+
         // feat: add horde wave interval limit
         [HarmonyPostfix]
         [HarmonyPatch(typeof(ServerHordeFlowController), "AnyAlive")]
