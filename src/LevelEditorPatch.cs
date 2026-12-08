@@ -17,6 +17,16 @@ namespace OC2DIYLevel
 {
     public static class LevelEditorPatch
     {
+        // fix: PipeAnimator use local position
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(LinearPath), "Evaluate")]
+        private static void LinearPath_Evaluate_Patch(LinearPath __instance,ref Vector3 __result)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+
+            __result += __instance.transform.position;
+        }
+
         // fix: support PipeAnimator for PseudoPrefab pipes
         [HarmonyPostfix]
         [HarmonyPatch(typeof(PipeAnimator), "Awake")]
