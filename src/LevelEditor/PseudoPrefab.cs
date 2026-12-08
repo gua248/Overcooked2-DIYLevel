@@ -791,6 +791,12 @@ namespace OC2DIYLevel
                         break;
                     }
 
+                case "p_dlc07_battlements_fog_04":
+                    {
+                        childGameObject.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        break;
+                    }
+
                 default:
                     break;
             }
