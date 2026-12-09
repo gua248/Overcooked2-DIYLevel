@@ -155,6 +155,7 @@
     <Compile Include="LevelEditor\PseudoPrefabToggleSwitch.cs" />
     <Compile Include="LevelEditor\PseudoPrefabTravelator.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapAvatar.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabWorldMapDressing.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapNode.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapPath.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapTile.cs" />
