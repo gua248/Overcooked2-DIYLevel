@@ -507,6 +507,7 @@ namespace OC2DIYLevel
                 return coal;
             }
 
+            if (PseudoPrefabManager.stub == null) return originalPrefab;
             var optionalRecipeMatchListItems = PseudoPrefabManager.stub.levelInfo.optionalRecipeMatchListItems;
             if (optionalRecipeMatchListItems == null) return originalPrefab;
             foreach (var optionalRecipe in optionalRecipeMatchListItems)

@@ -20,6 +20,7 @@ namespace OC2DIYLevel
         {
             PseudoPrefabWorldMapNodeStub nodeStub = (PseudoPrefabWorldMapNodeStub)stub;
             childGameObject.GetComponent<LevelPortalMapNode>().m_levelIndex = nodeStub.levelIndex;
+            if (WorldMapPseudoPrefabManager.stub == null) return;
             SceneDirectoryData sceneDirectoryData = WorldMapPseudoPrefabManager.stub.FlowManagerGO.GetComponent<WorldMapFlowController>().GetSceneDirectory();
             if (sceneDirectoryData != null && 
                 sceneDirectoryData.Scenes[nodeStub.levelIndex].SceneVarients[0].LevelConfig is HordeLevelConfig)
