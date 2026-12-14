@@ -158,6 +158,7 @@
     <Compile Include="LevelEditor\PseudoPrefabWorldMapDressing.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapNode.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapPath.cs" />
+    <Compile Include="LevelEditor\PseudoPrefabWorldMapPortal.cs" />
     <Compile Include="LevelEditor\PseudoPrefabWorldMapTile.cs" />
     <Compile Include="LevelEditor\RecipeHelper.cs" />
     <Compile Include="LevelEditor\RecipeWidgetTileFollow.cs" />

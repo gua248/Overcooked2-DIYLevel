@@ -87,6 +87,8 @@ namespace OC2DIYLevel
                     stub.gameObject.AddComponent<PseudoPrefabWorldMapTile>();
                 else if (stub.GetType() == typeof(PseudoPrefabWorldMapDressingStub))
                     stub.gameObject.AddComponent<PseudoPrefabWorldMapDressing>();
+                else if (stub.GetType() == typeof(PseudoPrefabWorldMapPortalStub))
+                    stub.gameObject.AddComponent<PseudoPrefabWorldMapPortal>();
 
                 else if (stub.GetType() == typeof(FloatingObjectShakeStub))
                     stub.gameObject.AddComponent<FloatingObjectShake>();

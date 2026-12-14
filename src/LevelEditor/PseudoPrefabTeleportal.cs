@@ -10,7 +10,7 @@ namespace OC2DIYLevel
         {
             PseudoPrefabTeleportalStub teleportalStub = (PseudoPrefabTeleportalStub)stub;
             Material material = PseudoPrefabManagerBase.LoadAsset<Material>(teleportalStub.materialSOs[(int)teleportalStub.portalColor]);
-            childGameObject.transform.Find("Portal/m_wizard_portal_02").GetComponent<Renderer>().material = material;
+            childGameObject.transform.Find("Portal/m_wizard_portal_02").GetComponent<Renderer>().sharedMaterial = material;
             Material material1 = PseudoPrefabManagerBase.LoadAsset<Material>(teleportalStub.pfxMaterialSOs[(int)teleportalStub.portalColor]);
             Color color = teleportalStub.pfxColors[(int)teleportalStub.portalColor];
             if (teleportalStub.portalColor == PseudoPrefabTeleportalStub.PortalColor.Blue || teleportalStub.portalColor == PseudoPrefabTeleportalStub.PortalColor.Tree)
@@ -18,7 +18,7 @@ namespace OC2DIYLevel
                 material1 = new Material(material1);
                 material1.SetColor("_colour", color);
             }
-            childGameObject.transform.Find("Portal/ms_pfx_Teleport_1").GetComponent<Renderer>().material = material1;
+            childGameObject.transform.Find("Portal/ms_pfx_Teleport_1").GetComponent<Renderer>().sharedMaterial = material1;
 
             GameObject portal = childGameObject.transform.Find("Portal").gameObject;
             var colorOverLifetime = portal.transform.Find("pfx_EnergyOrbs").GetComponent<ParticleSystem>().colorOverLifetime;
