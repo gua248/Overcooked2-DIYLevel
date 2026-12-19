@@ -22,10 +22,67 @@ namespace OC2DIYLevel
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
+        public static bool Show(BaseMenuBehaviour menu, BaseMenuBehaviour parent = null, bool hideInvoker = true)
+        {
+            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
+            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
+            GamepadUser user = (GamepadUser)typeof(BaseMenuBehaviour)
+                .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                .GetValue(frontendRootMenu);
+            return menu.Show(user, parent ?? frontendRootMenu, root, hideInvoker);
+        }
+
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             allMenus.Clear();
             allSelectors.Clear();
+        }
+
+        public static void ShowWarningDialog(string message)
+        {
+            T17DialogBox dialog = T17DialogBoxManager.GetDialog(false);
+            if (dialog != null)
+            {
+                dialog.Initialize("Text.Warning", $"\"{message}\"", "Text.Button.Continue",
+                    string.Empty, string.Empty, T17DialogBox.Symbols.Warning, true, true, false);
+                dialog.Show();
+            }
+        }
+
+        public static GameObject AddRefreshingIcon(this FrontendOptionsMenu menu)
+        {
+            string[] refreshingIconPath = new string[]
+            {
+                "bundle47",
+                "Assets/prefabs/overcooked_legacy/gui/UIPlayer.prefab",
+                "UIElements/LoadingIconParent",
+            };
+            AssetBundle bundle = PseudoPrefabManagerBase.GetAssetBundle(refreshingIconPath[0]);
+            GameObject parent = bundle.LoadAsset<GameObject>(refreshingIconPath[1]);
+            GameObject refreshingIconPrefab = parent.transform.Find(refreshingIconPath[2]).gameObject;
+            GameObject refreshingIcon = GameObject.Instantiate(refreshingIconPrefab);
+            refreshingIcon.name = "RefreshingIcon";
+            refreshingIcon.SetActive(false);
+            RectTransform settingsBody = menu.transform.Find("SettingsBody") as RectTransform;
+            refreshingIcon.transform.SetParent(settingsBody, false);
+            refreshingIcon.transform.localPosition = new Vector3(0f, settingsBody.sizeDelta.y * 0.07f, 0f);
+            refreshingIcon.transform.localScale = Vector3.one * settingsBody.sizeDelta.y * 0.2f;
+            return refreshingIcon;
+        }
+
+        public static void SetRefreshingIconActive(this FrontendOptionsMenu menu, bool active)
+        {
+            var view = menu.transform.Find("SettingsBody/ContentPC").GetComponent<T17ScrollView>();
+            if (active)
+            {
+                view.ClearContents();
+                view.Hide();
+            }
+            else
+            {
+                Show(view, menu);
+            }
+            menu.transform.Find("SettingsBody/RefreshingIcon").gameObject.SetActive(active);
         }
 
         public static FrontendOptionsMenu CreateMenu(string name, string title, string titleZH, float width = 1.0f)

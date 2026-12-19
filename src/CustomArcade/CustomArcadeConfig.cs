@@ -9,8 +9,8 @@ namespace OC2DIYLevel.CustomArcade
 {
     public class CustomArcadeConfig
     {
-        public const uint version = 104u;
-        public const string versionString = "0.11.1";
+        public const uint version = 105u;
+        public const string versionString = DIYLevelPlugin.VERSION;
         public TierLevel tier = TierLevel.None;
         public string levelSetUID = "classic";
         public int memberLimit = 4;

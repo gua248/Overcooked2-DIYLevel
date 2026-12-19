@@ -3,6 +3,8 @@ using HarmonyLib;
 using InControl;
 using OC2DIYLevel.CustomArcade;
 using OC2DIYLevel.Modules;
+using OC2DIYLevel.Networking;
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -13,7 +15,8 @@ namespace OC2DIYLevel
     [BepInProcess("Overcooked2.exe")]
     public class DIYLevelPlugin : BaseUnityPlugin
     {
-        public const string VERSION = "0.11.1";
+        public const string VERSION = "0.12.0";
+        public const string MINCOMPATIBLEVERSION = "0.12.0";
         static DIYLevelPlugin pluginInstance;
         static Harmony patcher;
 
@@ -30,14 +33,33 @@ namespace OC2DIYLevel
 
             patcher.PatchAll(typeof(Modules.Patch));
             MultiplayerControllerPatch.Patch(patcher);
+
+            patcher.PatchAll(typeof(DIYLevelCommunicationPatch));
+            DIYLevelCommunication.Initialize(new Version(VERSION), new Version(MINCOMPATIBLEVERSION));
             
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
+
+            DIYLevelCommunication.PlayersChanged += RefreshPlayers;
+            RefreshPlayers();
+        }
+
+        private void RefreshPlayers()
+        {
+            Debug.Log("-----PlayerInfo-----");
+            DIYLevelPlayerInfo[] players = DIYLevelCommunication.GetPlayers();
+            foreach (var player in players)
+            {
+                string version = player.Version == null ? "—" : player.Version.ToString();
+                Debug.Log($"P{player.PlayerNumber}  {player.DisplayName}  {version}  {player.Status}");
+            }
+            Debug.Log("--------------------");
         }
 
         void Update()
         {
             SteamLobbyGUI.Update();
+            DIYLevelCommunication.Update();
         }
 
         void Start()

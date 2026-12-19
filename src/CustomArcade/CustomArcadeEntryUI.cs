@@ -19,13 +19,6 @@ namespace OC2DIYLevel.CustomArcade
 
         public static Dictionary<CustomArcadeConfig.ConfigKey, UIUtils.SelectorOptionPatch> selectorOptions = new Dictionary<CustomArcadeConfig.ConfigKey, UIUtils.SelectorOptionPatch>();
 
-        private static readonly string[] refreshingIconPath = new string[]
-        {
-            "bundle47",
-            "Assets/prefabs/overcooked_legacy/gui/UIPlayer.prefab",
-            "UIElements/LoadingIconParent",
-        };
-
         private static void AddCustomArcadeSettingsUI()
         {
             GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
@@ -85,16 +78,7 @@ namespace OC2DIYLevel.CustomArcade
                 width: 1.3f);
             if (customArcadeLobbyListMenu == null) return;
 
-            AssetBundle bundle = PseudoPrefabManagerBase.GetAssetBundle(refreshingIconPath[0]);
-            GameObject parent = bundle.LoadAsset<GameObject>(refreshingIconPath[1]);
-            GameObject refreshingIconPrefab = parent.transform.Find(refreshingIconPath[2]).gameObject;
-            GameObject refreshingIcon = GameObject.Instantiate(refreshingIconPrefab);
-            refreshingIcon.name = "RefreshingIcon";
-            refreshingIcon.SetActive(false);
-            RectTransform settingsBody = customArcadeLobbyListMenu.transform.Find("SettingsBody") as RectTransform;
-            refreshingIcon.transform.SetParent(settingsBody, false);
-            refreshingIcon.transform.localPosition = new Vector3(0f, settingsBody.sizeDelta.y * 0.07f, 0f);
-            refreshingIcon.transform.localScale = Vector3.one * settingsBody.sizeDelta.y * 0.2f;
+            customArcadeLobbyListMenu.AddRefreshingIcon();
         }
 
         private static void AddCustomArcadeEntryUI()
@@ -132,10 +116,7 @@ namespace OC2DIYLevel.CustomArcade
             Button.ButtonClickedEvent buttonClickedEvent = new Button.ButtonClickedEvent();
             buttonClickedEvent.AddListener(delegate ()
             {
-                GamepadUser user = (GamepadUser)typeof(BaseMenuBehaviour)
-                    .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                    .GetValue(frontendRootMenu);
-                customArcadeSettingsMenu.Show(user, frontendRootMenu, root, false);
+                UIUtils.Show(customArcadeSettingsMenu);
             });
             customCoopButton.onClick = buttonClickedEvent;
         }
@@ -226,14 +207,8 @@ namespace OC2DIYLevel.CustomArcade
 
             if (selectorOptions[CustomArcadeConfig.ConfigKey.CustomArcadeLevelSet].selection == 0)
             {
-                T17DialogBox dialog = T17DialogBoxManager.GetDialog(false);
                 string message = UIUtils.GetLocalizedText("Please Choose a Level Set", "请选择主题");
-                if (dialog != null)
-                {
-                    dialog.Initialize("Text.Warning", $"\"{message}\"", "Text.Button.Continue",
-                        string.Empty, string.Empty, T17DialogBox.Symbols.Warning, true, true, false);
-                    dialog.Show();
-                }
+                UIUtils.ShowWarningDialog(message);
                 return;
             }
 
@@ -245,14 +220,8 @@ namespace OC2DIYLevel.CustomArcade
         {
             if (ServerUserSystem.m_Users.Count > 1)
             {
-                T17DialogBox dialog = T17DialogBoxManager.GetDialog(false);
                 string message = UIUtils.GetLocalizedText("Please Remove Other Players", "请移除其他玩家");
-                if (dialog != null)
-                {
-                    dialog.Initialize("Text.Warning", $"\"{message}\"", "Text.Button.Continue",
-                        string.Empty, string.Empty, T17DialogBox.Symbols.Warning, true, true, false);
-                    dialog.Show();
-                }
+                UIUtils.ShowWarningDialog(message);
                 return;
             }
             SteamLobbyManager.JoinLobby(lobbyConfig);
@@ -261,25 +230,14 @@ namespace OC2DIYLevel.CustomArcade
         private static void OnSearchClicked()
         {
             SteamLobbyGUI.AddLog("Search Clicked");
-
-            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
-            GamepadUser user = (GamepadUser)typeof(BaseMenuBehaviour)
-                .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(frontendRootMenu);
-            customArcadeLobbyListMenu.Show(user, customArcadeSettingsMenu, root, false);
-
+            UIUtils.Show(customArcadeLobbyListMenu, customArcadeSettingsMenu);
             OnRefreshClicked();
         }
 
         private static void OnRefreshClicked()
         {
             SteamLobbyGUI.AddLog("Refresh Clicked");
-            var view = customArcadeLobbyListMenu.transform.Find("SettingsBody/ContentPC").GetComponent<T17ScrollView>();
-            view.ClearContents();
-            view.Hide();
-
-            customArcadeLobbyListMenu.transform.Find("SettingsBody/RefreshingIcon").gameObject.SetActive(true);
+            customArcadeLobbyListMenu.SetRefreshingIconActive(true);
             SteamLobbyManager.RefreshLobbies();
         }
 
@@ -298,16 +256,7 @@ namespace OC2DIYLevel.CustomArcade
                 AddLobbyInfoUI(lobbyID);
             }
 
-            var refreshingIcon = customArcadeLobbyListMenu.transform.Find("SettingsBody/RefreshingIcon").gameObject;
-            refreshingIcon.SetActive(false);
-
-            var view = customArcadeLobbyListMenu.transform.Find("SettingsBody/ContentPC").GetComponent<T17ScrollView>();
-            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
-            GamepadUser user = (GamepadUser)typeof(BaseMenuBehaviour)
-                .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(frontendRootMenu);
-            view.Show(user, customArcadeLobbyListMenu, root, false);
+            customArcadeLobbyListMenu.SetRefreshingIconActive(false);
 
             bool isEmpty = lobbyIDs.Count == 0;
             if (!isEmpty)

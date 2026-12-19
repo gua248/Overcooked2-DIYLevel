@@ -14,17 +14,17 @@ namespace OC2DIYLevel
         public static LevelSetInfoSO selectedLevelSet = null;
         //public static LevelInfoSO selectedLevel = null;
 
-        public static Button.ButtonClickedEvent ShowLevelSelectionMenu;
-        
         private static FrontendOptionsMenu levelSetSelectionMenu = null;
-        private static FrontendOptionsMenu levelSelectionMenu = null;
+        //private static FrontendOptionsMenu levelSelectionMenu = null;
+        private static FrontendOptionsMenu clientsStatusMenu = null;
         private static DlcSelectButton dlcSelectButton = null;
 
         public static void AddUI()
         {
             AddDLCMenuUI();
+            AddClientsStatusMenuUI();
             AddLevelSetSelectionUI();
-            AddLevelSelectionUI();
+            //AddLevelSelectionUI();
         }
 
         private static void AddDLCMenuUI()
@@ -41,11 +41,34 @@ namespace OC2DIYLevel
                 .GetValue(dlcSelectButton) as Component).gameObject.SetActive(false);
         }
 
+        private static void AddClientsStatusMenuUI()
+        {
+            clientsStatusMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/ClientsStatusMenu")?.GetComponent<FrontendOptionsMenu>();
+            if (clientsStatusMenu != null) return;
+
+            Button.ButtonClickedEvent button1ClickedEvent = new Button.ButtonClickedEvent();
+            button1ClickedEvent.AddListener(() => clientsStatusMenu.OnCancelClicked());
+            Button.ButtonClickedEvent button2ClickedEvent = new Button.ButtonClickedEvent();
+            button2ClickedEvent.AddListener(OnClientsStatusMenuRefreshClicked);
+            clientsStatusMenu = UIUtils.CreateMenu(
+                "ClientsStatusMenu", "MOD STATUS", "模组信息",
+                "BACK", "返回", button1ClickedEvent,
+                "REFRESH", "刷新", button2ClickedEvent);
+            if (clientsStatusMenu == null) return;
+
+            clientsStatusMenu.AddRefreshingIcon();
+        }
+
+        private static void OnClientsStatusMenuRefreshClicked()
+        {
+            clientsStatusMenu.SetRefreshingIconActive(true);
+            throw new NotImplementedException();
+        }
+
         private static T17Button AddLevelSetButton(LevelSetInfoSO levelSet)
         {
             if (levelSetSelectionMenu == null) return null;
             GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
 
             string version = levelSet.version;
             string author = levelSet.author;
@@ -115,21 +138,10 @@ namespace OC2DIYLevel
 
         private static void AddLevelSetSelectionUI()
         {
-            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
             levelSetSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSetSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
             if (levelSetSelectionMenu != null) return;
 
             levelSetSelectionMenu = UIUtils.CreateMenu("LevelSetSelectionMenu", "More Levels", "更多关卡");
-
-            ShowLevelSelectionMenu = new Button.ButtonClickedEvent();
-            ShowLevelSelectionMenu.AddListener(delegate ()
-            {
-                GamepadUser user = (GamepadUser)frontendRootMenu.GetType()
-                    .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                    .GetValue(frontendRootMenu);
-                levelSetSelectionMenu.Show(user, frontendRootMenu, root, false);
-            });
 
             for (int i = 0; i < DIYLevelAssetBundleManager.levelSetInfos.Count; i++)
             {
@@ -138,15 +150,18 @@ namespace OC2DIYLevel
             }
         }
 
-        private static void AddLevelSelectionUI()
+        public static void ShowLevelSetSelectionMenuWithCheck()
         {
-            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
-            levelSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
-            if (levelSelectionMenu != null) return;
 
-            levelSelectionMenu = UIUtils.CreateMenu("LevelSelectionMenu", "LevelSetName", "LevelSetName");
         }
+
+        //private static void AddLevelSelectionUI()
+        //{
+        //    levelSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
+        //    if (levelSelectionMenu != null) return;
+
+        //    levelSelectionMenu = UIUtils.CreateMenu("LevelSelectionMenu", "LevelSetName", "LevelSetName");
+        //}
 
         private static void OnLevelSetSelected(LevelSetInfoSO levelSet)
         {

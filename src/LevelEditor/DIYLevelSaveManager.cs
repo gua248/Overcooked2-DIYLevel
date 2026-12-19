@@ -12,7 +12,7 @@ namespace OC2DIYLevel
 {
     public static class DIYLevelSaveManager
     {
-        public static SaveLoadResult LoadData()
+        public static SaveLoadResult LoadData(LevelSetInfoSO levelSet)
         {
             GameSession diyLevelGameSession = GameUtils.GetGameSession();
             if (diyLevelGameSession.SaveSlot == -1) return SaveLoadResult.NotSaveable;
@@ -25,13 +25,17 @@ namespace OC2DIYLevel
 
             int _slot = diyLevelGameSession.SaveSlot;
             var _data = diyLevelGameSession.Progress.SaveableData;
-            string fileAddress = GetFileAddress(_slot);
+            string fileAddress = GetFileAddress(levelSet, _slot);
             if (!File.Exists(fileAddress))
             {
-                typeof(SaveManagerBase)
-                    .GetMethod("HideLoadIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                    .Invoke(saveManager, null);
-                return SaveLoadResult.NotExist;
+                fileAddress = GetFileAddress(null, _slot);
+                if (!File.Exists(fileAddress))
+                {
+                    typeof(SaveManagerBase)
+                        .GetMethod("HideLoadIcon", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
+                        .Invoke(saveManager, null);
+                    return SaveLoadResult.NotExist;
+                }
             }
 
             try
@@ -71,7 +75,7 @@ namespace OC2DIYLevel
             }
         }
 
-        public static SaveLoadResult SaveFile()
+        public static SaveLoadResult SaveFile(LevelSetInfoSO levelSet)
         {
             GameSession diyLevelGameSession = GameUtils.GetGameSession();
             SaveManager saveManager = (SaveManager)diyLevelGameSession.GetType()
@@ -90,7 +94,8 @@ namespace OC2DIYLevel
             FileStream fileStream = null;
             try
             {
-                string fileAddress = GetFileAddress(_slot);
+                string fileAddress = GetFileAddress(levelSet, _slot);
+                string fileAddressOld = GetFileAddress(null, _slot);
                 string path = fileAddress.Substring(0, fileAddress.LastIndexOf('/'));
                 if (!Directory.Exists(path))
                 {
@@ -115,9 +120,10 @@ namespace OC2DIYLevel
                     levelDatas[i] = levelData;
                 }
                 
-                if (File.Exists(fileAddress))
+                if (File.Exists(fileAddress) || File.Exists(fileAddressOld))
                 {
-                    byte[] arrayOld = File.ReadAllBytes(fileAddress);
+                    string readFrom = File.Exists(fileAddress) ? fileAddress : fileAddressOld;
+                    byte[] arrayOld = File.ReadAllBytes(readFrom);
                     string textOld = Encoding.UTF8.GetString(arrayOld);
                     DIYLevelSaveData dataOld = JsonUtility.FromJson<DIYLevelSaveData>(textOld);
                     LevelData[] levelDatasOld = dataOld.levelDataJson.Select(x => JsonUtility.FromJson<LevelData>(x)).ToArray();
@@ -167,11 +173,32 @@ namespace OC2DIYLevel
             return entry.SceneVarients.Any(x => x.SceneName == sceneName);
         }
 
-        public static string GetFileAddress(int slot)
+        public static string SanitizeLevelSetName(LevelSetInfoSO levelSet)
+        {
+            string name = levelSet.levelSetName;
+            if (string.IsNullOrEmpty(name))
+                return levelSet.uid;
+
+            foreach (char c in Path.GetInvalidFileNameChars())
+                name = name.Replace(c, '_');
+
+            name = name.Trim();
+
+            if (name.Length == 0)
+                return levelSet.uid;
+
+            return name;
+        }
+
+        public static string GetFileAddress(LevelSetInfoSO levelSet, int slot)
         {
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            string path = Path.Combine(dir, $"savefiles/DIYLevel_SaveFile_{slot}.save");
-            return path;
+            if (levelSet == null)
+            {
+                return Path.Combine(dir, $"savefiles/DIYLevel_SaveFile_{slot}.save");
+            }
+            string name = SanitizeLevelSetName(levelSet);
+            return Path.Combine(dir, $"savefiles/DIYLevel_{name}_SaveFile_{slot}.save");
         }
 
         public class LevelData
