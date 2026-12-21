@@ -17,6 +17,25 @@ namespace OC2DIYLevel
 {
     public static class LevelEditorPatch
     {
+        // fix: placing plate+bun onto tray+meat results in tray+bun+meat*2
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ServerTray.TrayIngredientContainerAdapter), "RemoveIngredient")]
+        private static void ServerTray_TrayIngredientContainerAdapter_RemoveIngredient_Patch(
+            AssembledDefinitionNode __result, bool ___m_addToReal, ServerIngredientContainer ___m_actualContainer)
+        {
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
+            if (!___m_addToReal) return;
+
+            for (int i = 0; i < ___m_actualContainer.GetContentsCount(); i++)
+            {
+                if (AssembledDefinitionNode.Matching(__result, ___m_actualContainer.GetContentsElement(i)))
+                {
+                    ___m_actualContainer.RemoveIngredient(i);
+                    return;
+                }
+            }
+        }
+
         // fix: PipeAnimator use local position
         [HarmonyPostfix]
         [HarmonyPatch(typeof(LinearPath), "Evaluate")]
