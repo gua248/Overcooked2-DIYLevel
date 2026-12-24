@@ -1,8 +1,8 @@
 ﻿using LevelEditorStub;
-using OC2DIYLevel.CustomArcade;
-using OC2DIYLevel.Extension;
+using OC2DIYLevel.Networking;
 using System;
 using System.Reflection;
+using Team17.Online.Multiplayer;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,6 +25,8 @@ namespace OC2DIYLevel
             AddClientsStatusMenuUI();
             AddLevelSetSelectionUI();
             //AddLevelSelectionUI();
+            DIYLevelCommunication.PlayersChanged -= OnPlayersChange;
+            DIYLevelCommunication.PlayersChanged += OnPlayersChange;
         }
 
         private static void AddDLCMenuUI()
@@ -49,35 +51,25 @@ namespace OC2DIYLevel
             Button.ButtonClickedEvent button1ClickedEvent = new Button.ButtonClickedEvent();
             button1ClickedEvent.AddListener(() => clientsStatusMenu.OnCancelClicked());
             Button.ButtonClickedEvent button2ClickedEvent = new Button.ButtonClickedEvent();
-            button2ClickedEvent.AddListener(OnClientsStatusMenuRefreshClicked);
+            button2ClickedEvent.AddListener(() => DIYLevelCommunication.RequestHandshake());
             clientsStatusMenu = UIUtils.CreateMenu(
                 "ClientsStatusMenu", "MOD STATUS", "模组信息",
                 "BACK", "返回", button1ClickedEvent,
-                "REFRESH", "刷新", button2ClickedEvent);
+                "REFRESH", "刷新", button2ClickedEvent,
+                width: 1.3f);
             if (clientsStatusMenu == null) return;
 
             clientsStatusMenu.AddRefreshingIcon();
         }
 
-        private static void OnClientsStatusMenuRefreshClicked()
-        {
-            clientsStatusMenu.SetRefreshingIconActive(true);
-            throw new NotImplementedException();
-        }
-
         private static T17Button AddLevelSetButton(LevelSetInfoSO levelSet)
         {
             if (levelSetSelectionMenu == null) return null;
-            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
 
             string version = levelSet.version;
             string author = levelSet.author;
             string levelSetName = UIUtils.GetLocalizedText(levelSet.levelSetName, levelSet.levelSetNameZH);
 
-            T17Button button = UIUtils.AddButton(
-                levelSetSelectionMenu, $"LevelSet_{levelSet.levelSetName}",
-                null, null, 
-                () => OnLevelSetSelected(levelSet));
             float[] widthRatios = new float[] { 0.05f, 0.55f, 0.02f, 0.08f, 0.04f, 0.26f };
             string[] names = new string[]
             {
@@ -98,27 +90,10 @@ namespace OC2DIYLevel
                 $"<color=#FFEA99>{author}</color>",
             };
 
-            RectTransform parentRect = button.GetComponent<RectTransform>();
-            GameObject titleObj = button.transform.Find("Title").gameObject;
-            float currentAnchorX = 0f;
-            for (int i = 0; i < widthRatios.Length; i++)
-            {
-                GameObject child = GameObject.Instantiate(titleObj, parentRect);
-                child.name = names[i];
-                T17Text text = child.GetComponent<T17Text>();
-                text.SetNonLocalizedText(contents[i]);
-                text.alignment = TextAnchor.MiddleLeft;
-
-                RectTransform rt = child.GetComponent<RectTransform>();
-                float h = rt.sizeDelta.y;
-                rt.anchorMin = new Vector2(currentAnchorX, 0.5f);
-                rt.anchorMax = new Vector2(currentAnchorX + widthRatios[i], 0.5f);
-                rt.offsetMin = new Vector2(0, -h / 2f);
-                rt.offsetMax = new Vector2(0, h / 2f);
-                currentAnchorX += widthRatios[i];
-            }
-            titleObj.DestroyImmediate();
-            return button;
+            return UIUtils.AddButton(
+                levelSetSelectionMenu, $"LevelSet_{levelSet.levelSetName}", null, null,
+                names, contents, widthRatios, TextAnchor.MiddleLeft,
+                () => OnLevelSetSelected(levelSet));
         }
 
         //private static T17Button AddLevelButton(LevelInfoSO level)
@@ -152,7 +127,85 @@ namespace OC2DIYLevel
 
         public static void ShowLevelSetSelectionMenuWithCheck()
         {
+            var status = DIYLevelCommunication.GetClientsStatus();
+            if (status == DIYLevelConnectionStatus.Compatible)
+            {
+                UIUtils.Show(levelSetSelectionMenu);
+                return;
+            }
+            UIUtils.Show(clientsStatusMenu);
+            ShowClientsStatusUI();
+        }
 
+        private static void OnPlayersChange()
+        {
+            if (levelSetSelectionMenu == null || clientsStatusMenu == null)
+                return;
+            if (!clientsStatusMenu.isActiveAndEnabled && !levelSetSelectionMenu.isActiveAndEnabled)
+                return;
+            var status = DIYLevelCommunication.GetClientsStatus();
+            if (levelSetSelectionMenu.isActiveAndEnabled && status != DIYLevelConnectionStatus.Compatible)
+            {
+                levelSetSelectionMenu.OnCancelClicked();
+                UIUtils.Show(clientsStatusMenu);
+                ShowClientsStatusUI();
+                return;
+            }
+            if (clientsStatusMenu.isActiveAndEnabled)
+            {
+                ShowClientsStatusUI();
+                return;
+            }
+        }
+
+        private static void ShowClientsStatusUI()
+        {
+            if (clientsStatusMenu == null || !clientsStatusMenu.isActiveAndEnabled)
+                return;
+            var status = DIYLevelCommunication.GetClientsStatus();
+            clientsStatusMenu.SetRefreshingIconActive(true);
+            if (status == DIYLevelConnectionStatus.Pending)
+            {
+                return;
+            }
+
+            foreach (var player in DIYLevelCommunication.GetPlayers())
+            {
+                float[] widthRatios = new float[] { 0.04f, 0.1f, 0.04f, 0.3f, 0.04f, 0.2f, 0.04f, 0.2f, 0.04f };
+                string[] names = new string[]
+                {
+                    "Sep0",
+                    "PlayerNumber",
+                    "Sep1",
+                    "DisplayName",
+                    "Sep2",
+                    "Status",
+                    "Sep3",
+                    "Version",
+                    "Sep4",
+                };
+
+                string statusString = player.Status.ToString();
+                string versionString = player.Version == null ? "N/A" : player.Version.ToString();
+                if (player.Status == DIYLevelConnectionStatus.Incompatible ||
+                    player.Status == DIYLevelConnectionStatus.NoMod)
+                {
+                    statusString = $"<color=#FF3B30>{statusString}</color>";
+                    versionString = $"<color=#FF3B30>{versionString}</color>";
+                }
+                string[] contents = new string[]
+                {
+                    "|", player.PlayerNumber.ToString(),
+                    "|", player.DisplayName,
+                    "|", statusString,
+                    "|", versionString,
+                    "|",
+                };
+
+                UIUtils.AddButton(clientsStatusMenu, $"ClientsStatus_{player.PlayerNumber}", null, null,
+                    names, contents, widthRatios, TextAnchor.MiddleCenter, null);
+            }
+            clientsStatusMenu.SetRefreshingIconActive(false);
         }
 
         //private static void AddLevelSelectionUI()
@@ -165,6 +218,9 @@ namespace OC2DIYLevel
 
         private static void OnLevelSetSelected(LevelSetInfoSO levelSet)
         {
+            if (DIYLevelCommunication.GetClientsStatus() != DIYLevelConnectionStatus.Compatible)
+                return;
+
             selectedLevelSet = levelSet;
 
             //if (levelSetSelectionMenu == null || levelSelectionMenu == null) return;
@@ -189,7 +245,7 @@ namespace OC2DIYLevel
             SelectSaveDialog selectSaveDialog = T17FrontendFlow.Instance.gameObject.RequireComponentRecursive<SelectSaveDialog>();
             selectSaveDialog.Mode = SaveDialogMode.LoadGame;
             selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
-            selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, frontendDLCMenu, null, false);
+            selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, levelSetSelectionMenu, null, false);
         }
 
         //private static void OnLevelSelected(LevelInfoSO level)

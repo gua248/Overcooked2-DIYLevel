@@ -153,7 +153,6 @@ namespace OC2DIYLevel.CustomArcade
 
         private static T17Button AddLobbyInfoUI(string hostName, string levelSetName, string tier, string member, Action OnClicked = null)
         {
-            var button = UIUtils.AddButton(customArcadeLobbyListMenu, "LobbyInfo", null, null, OnClicked);
             float[] widthRatios = new float[] { 0.04f, 0.3f, 0.04f, 0.3f, 0.04f, 0.1f, 0.04f, 0.1f, 0.04f };
             string[] names = new string[]
             {
@@ -172,27 +171,8 @@ namespace OC2DIYLevel.CustomArcade
                 "|", hostName, "|", levelSetName, "|", tier, "|", member, "|",
             };
 
-            RectTransform parentRect = button.GetComponent<RectTransform>();
-            GameObject titleObj = button.transform.Find("Title").gameObject;
-            float currentAnchorX = 0f;
-            for (int i = 0; i < widthRatios.Length; i++)
-            {
-                GameObject child = GameObject.Instantiate(titleObj, parentRect);
-                child.name = names[i];
-                T17Text text = child.GetComponent<T17Text>();
-                text.SetNonLocalizedText(contents[i]);
-                text.alignment = TextAnchor.MiddleCenter;
-
-                RectTransform rt = child.GetComponent<RectTransform>();
-                float h = rt.sizeDelta.y;
-                rt.anchorMin = new Vector2(currentAnchorX, 0.5f);
-                rt.anchorMax = new Vector2(currentAnchorX + widthRatios[i], 0.5f);
-                rt.offsetMin = new Vector2(0, -h / 2f);
-                rt.offsetMax = new Vector2(0, h / 2f);
-                currentAnchorX += widthRatios[i];
-            }
-            titleObj.DestroyImmediate();
-            return button;
+            return UIUtils.AddButton(customArcadeLobbyListMenu, "LobbyInfo", null, null,
+                names, contents, widthRatios, TextAnchor.MiddleCenter, OnClicked);
         }
 
         private static void SetAllConfigFromSelection()
@@ -248,8 +228,6 @@ namespace OC2DIYLevel.CustomArcade
                 return;
 
             T17Button titleButton = AddLobbyInfoUI("主机", "主题", "倾向", "成员");
-            titleButton.interactable = false;
-            titleButton.m_bPlaySound = false;
 
             foreach (CSteamID lobbyID in lobbyIDs)
             {

@@ -26,7 +26,7 @@ namespace OC2DIYLevel.Networking
         public static event Action PlayersChanged;
 
         public static void Initialize(Version version, Version minCompatibleVersion,
-            double timeoutSeconds = 5.0)
+            double timeoutSeconds = 3.0)
         {
             if (!(timeoutSeconds > 0) || double.IsInfinity(timeoutSeconds))
                 throw new ArgumentOutOfRangeException("timeoutSeconds");
@@ -92,9 +92,9 @@ namespace OC2DIYLevel.Networking
                 var status = pair.Value.Status;
 
                 if (status == DIYLevelConnectionStatus.Pending)
-                    result = status;
-                else if (status != DIYLevelConnectionStatus.Compatible)
                     return status;
+                else if (status != DIYLevelConnectionStatus.Compatible && result == DIYLevelConnectionStatus.Compatible)
+                    result = status;
             }
 
             return result;

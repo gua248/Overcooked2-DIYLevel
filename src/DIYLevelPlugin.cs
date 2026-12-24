@@ -35,26 +35,26 @@ namespace OC2DIYLevel
             MultiplayerControllerPatch.Patch(patcher);
 
             patcher.PatchAll(typeof(DIYLevelCommunicationPatch));
-            DIYLevelCommunication.Initialize(new Version(VERSION), new Version(MINCOMPATIBLEVERSION));
+            DIYLevelCommunication.Initialize(new Version(VERSION), new Version(MINCOMPATIBLEVERSION), 3);
             
             foreach (var patched in patcher.GetPatchedMethods())
                 Log("Patched: " + patched.FullDescription());
 
-            DIYLevelCommunication.PlayersChanged += RefreshPlayers;
-            RefreshPlayers();
+            //DIYLevelCommunication.PlayersChanged += RefreshPlayers;
+            //RefreshPlayers();
         }
 
-        private void RefreshPlayers()
-        {
-            Debug.Log("-----PlayerInfo-----");
-            DIYLevelPlayerInfo[] players = DIYLevelCommunication.GetPlayers();
-            foreach (var player in players)
-            {
-                string version = player.Version == null ? "—" : player.Version.ToString();
-                Debug.Log($"P{player.PlayerNumber}  {player.DisplayName}  {version}  {player.Status}");
-            }
-            Debug.Log("--------------------");
-        }
+        //private void RefreshPlayers()
+        //{
+        //    Debug.Log("-----PlayerInfo-----");
+        //    DIYLevelPlayerInfo[] players = DIYLevelCommunication.GetPlayers();
+        //    foreach (var player in players)
+        //    {
+        //        string version = player.Version == null ? "—" : player.Version.ToString();
+        //        Debug.Log($"P{player.PlayerNumber}  {player.DisplayName}  {version}  {player.Status}");
+        //    }
+        //    Debug.Log("--------------------");
+        //}
 
         void Update()
         {

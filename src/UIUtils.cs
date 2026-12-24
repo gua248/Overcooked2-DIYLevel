@@ -22,7 +22,7 @@ namespace OC2DIYLevel
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        public static bool Show(BaseMenuBehaviour menu, BaseMenuBehaviour parent = null, bool hideInvoker = true)
+        public static bool Show(BaseMenuBehaviour menu, BaseMenuBehaviour parent = null, bool hideInvoker = false)
         {
             GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
             FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
@@ -47,6 +47,34 @@ namespace OC2DIYLevel
                     string.Empty, string.Empty, T17DialogBox.Symbols.Warning, true, true, false);
                 dialog.Show();
             }
+        }
+
+        public static T17Button AddButton(FrontendOptionsMenu menu, string name, string title, string titleZH,
+            string[] names, string[] contents, float[] widthRatios, TextAnchor alignment, Action OnClicked = null)
+        {
+            var button = AddButton(menu, name, title, titleZH, OnClicked);
+
+            RectTransform parentRect = button.GetComponent<RectTransform>();
+            GameObject titleObj = button.transform.Find("Title").gameObject;
+            float currentAnchorX = 0f;
+            for (int i = 0; i < widthRatios.Length; i++)
+            {
+                GameObject child = GameObject.Instantiate(titleObj, parentRect);
+                child.name = names[i];
+                T17Text text = child.GetComponent<T17Text>();
+                text.SetNonLocalizedText(contents[i]);
+                text.alignment = alignment;
+
+                RectTransform rt = child.GetComponent<RectTransform>();
+                float h = rt.sizeDelta.y;
+                rt.anchorMin = new Vector2(currentAnchorX, 0.5f);
+                rt.anchorMax = new Vector2(currentAnchorX + widthRatios[i], 0.5f);
+                rt.offsetMin = new Vector2(0, -h / 2f);
+                rt.offsetMax = new Vector2(0, h / 2f);
+                currentAnchorX += widthRatios[i];
+            }
+            titleObj.DestroyImmediate();
+            return button;
         }
 
         public static GameObject AddRefreshingIcon(this FrontendOptionsMenu menu)
@@ -126,7 +154,8 @@ namespace OC2DIYLevel
             T17Text versionString = (T17Text)menu.GetType()
                 .GetField("m_VersionString", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(menu);
-            versionString.SetNonLocalizedText("v" + CustomArcadeConfig.versionString);
+            string minText = GetLocalizedText("Min.", "最低兼容");
+            versionString.SetNonLocalizedText($"v{DIYLevelPlugin.VERSION} | {minText} v{DIYLevelPlugin.MINCOMPATIBLEVERSION}");
             menu.GetType()
                 .GetField("m_VersionString", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(menu, null);
@@ -325,12 +354,20 @@ namespace OC2DIYLevel
                 button2.navigation = navigation2;
             }
 
-            Button.ButtonClickedEvent buttonClickedEvent = new Button.ButtonClickedEvent();
-            buttonClickedEvent.AddListener(delegate ()
+            if (OnClicked == null)
             {
-                OnClicked?.Invoke();
-            });
-            button.onClick = buttonClickedEvent;
+                button.interactable = false;
+                button.m_bPlaySound = false;
+            }
+            else
+            {
+                Button.ButtonClickedEvent buttonClickedEvent = new Button.ButtonClickedEvent();
+                buttonClickedEvent.AddListener(delegate ()
+                {
+                    OnClicked?.Invoke();
+                });
+                button.onClick = buttonClickedEvent;
+            }
 
             return button;
         }
