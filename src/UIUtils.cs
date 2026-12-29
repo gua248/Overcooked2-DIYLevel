@@ -104,10 +104,10 @@ namespace OC2DIYLevel
             if (active)
             {
                 view.ClearContents();
-                view.Hide();
             }
             else
             {
+                view.Hide();
                 Show(view, menu);
             }
             menu.transform.Find("SettingsBody/RefreshingIcon").gameObject.SetActive(active);

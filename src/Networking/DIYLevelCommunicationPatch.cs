@@ -14,6 +14,20 @@ namespace OC2DIYLevel.Networking
     [HarmonyPatch]
     public static class DIYLevelCommunicationPatch
     {
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(Server), "OnlineMultiplayerSessionJoinDecisionCallback")]
+        private static bool Server_OnlineMultiplayerSessionJoinDecisionCallback_Patch(
+            ref byte[] replyData, ref int replyDataSize,
+            ref OnlineMultiplayerSessionJoinResult __result)
+        {
+            if (!DIYLevelCommunication.BlockNewClients) return true;
+
+            replyData = null;
+            replyDataSize = 0;
+            __result = OnlineMultiplayerSessionJoinResult.eClosed;
+            return false;
+        }
+
         // NetworkSystemConfigurator.Client 是静态方法，连接字段在它的 client 参数上。
         private static readonly FieldInfo ServerConnection =
             AccessTools.Field(typeof(Client), "m_ServerConnection");

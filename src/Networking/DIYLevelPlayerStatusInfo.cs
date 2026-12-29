@@ -15,7 +15,7 @@ namespace OC2DIYLevel.Networking
     }
 
     // UI 读取的快照。原游戏会复用 User，并且有人离开后槽位可能发生变化。
-    public sealed class DIYLevelPlayerInfo
+    public sealed class DIYLevelPlayerStatusInfo
     {
         public int PlayerNumber { get; private set; }
         public string DisplayName { get; private set; }
@@ -24,7 +24,7 @@ namespace OC2DIYLevel.Networking
         public bool IsLocal { get; private set; }
         public bool IsHost { get; private set; }
 
-        internal DIYLevelPlayerInfo(int number, User user, Version version,
+        public DIYLevelPlayerStatusInfo(int number, User user, Version version,
             DIYLevelConnectionStatus status)
         {
             PlayerNumber = number;
@@ -37,29 +37,29 @@ namespace OC2DIYLevel.Networking
     }
 
     // 每条远端连接对应一个实例，同机多个玩家共享。
-    internal sealed class DIYLevelPeerInfo
+    public sealed class DIYLevelPeerInfo
     {
-        internal readonly NetworkConnection Connection;
+        public readonly NetworkConnection Connection;
         private readonly double deadline;
 
-        internal DIYLevelConnectionStatus Status { get; private set; }
-        internal DIYLevelHandshakeMessage Handshake { get; private set; }
+        public DIYLevelConnectionStatus Status { get; private set; }
+        public DIYLevelHandshakeMessage Handshake { get; private set; }
 
-        internal DIYLevelPeerInfo(NetworkConnection connection, double deadline)
+        public DIYLevelPeerInfo(NetworkConnection connection, double deadline)
         {
             Connection = connection;
             this.deadline = deadline;
             Status = DIYLevelConnectionStatus.Pending;
         }
 
-        internal bool CheckTimeout(double now)
+        public bool CheckTimeout(double now)
         {
             if (Status != DIYLevelConnectionStatus.Pending || now < deadline) return false;
             Status = DIYLevelConnectionStatus.NoMod;
             return true;
         }
 
-        internal void Accept(DIYLevelHandshakeMessage local, DIYLevelHandshakeMessage remote)
+        public void Accept(DIYLevelHandshakeMessage local, DIYLevelHandshakeMessage remote)
         {
             Handshake = remote;
             Status = local.IsCompatibleWith(remote)

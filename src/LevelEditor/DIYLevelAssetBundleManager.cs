@@ -26,6 +26,8 @@ namespace OC2DIYLevel
         public static PseudoPrefabSO hordeConfigTemplateSO;
 
         public static List<KeyValuePair<string, LevelSetInfoSO>> levelSetInfos;
+        
+        public static LevelSetInfoSO selectedLevelSet = null;
 
         public static readonly string defaultWorldMap = "worldmap_default";
         public static string defaultWorldMapPath;

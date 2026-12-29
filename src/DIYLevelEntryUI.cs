@@ -1,8 +1,9 @@
 ﻿using LevelEditorStub;
 using OC2DIYLevel.Networking;
 using System;
+using System.Collections.Generic;
 using System.Reflection;
-using Team17.Online.Multiplayer;
+using Team17.Online;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,20 +12,19 @@ namespace OC2DIYLevel
 {
     public static class DIYLevelEntryUI
     {
-        public static LevelSetInfoSO selectedLevelSet = null;
-        //public static LevelInfoSO selectedLevel = null;
-
         private static FrontendOptionsMenu levelSetSelectionMenu = null;
-        //private static FrontendOptionsMenu levelSelectionMenu = null;
         private static FrontendOptionsMenu clientsStatusMenu = null;
         private static DlcSelectButton dlcSelectButton = null;
+
+        private static BaseMenuBehaviour watchedMenu;
+        private static FrontendOptionsMenu levelSetStatusMenu;
 
         public static void AddUI()
         {
             AddDLCMenuUI();
             AddClientsStatusMenuUI();
             AddLevelSetSelectionUI();
-            //AddLevelSelectionUI();
+            AddLevelSetStatusMenuUI();
             DIYLevelCommunication.PlayersChanged -= OnPlayersChange;
             DIYLevelCommunication.PlayersChanged += OnPlayersChange;
         }
@@ -45,21 +45,12 @@ namespace OC2DIYLevel
 
         private static void AddClientsStatusMenuUI()
         {
-            clientsStatusMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/ClientsStatusMenu")?.GetComponent<FrontendOptionsMenu>();
-            if (clientsStatusMenu != null) return;
+            clientsStatusMenu = CreateStatusMenu("ClientsStatusMenu", "MOD STATUS", "模组信息", DIYLevelCommunication.RequestHandshake);
+        }
 
-            Button.ButtonClickedEvent button1ClickedEvent = new Button.ButtonClickedEvent();
-            button1ClickedEvent.AddListener(() => clientsStatusMenu.OnCancelClicked());
-            Button.ButtonClickedEvent button2ClickedEvent = new Button.ButtonClickedEvent();
-            button2ClickedEvent.AddListener(() => DIYLevelCommunication.RequestHandshake());
-            clientsStatusMenu = UIUtils.CreateMenu(
-                "ClientsStatusMenu", "MOD STATUS", "模组信息",
-                "BACK", "返回", button1ClickedEvent,
-                "REFRESH", "刷新", button2ClickedEvent,
-                width: 1.3f);
-            if (clientsStatusMenu == null) return;
-
-            clientsStatusMenu.AddRefreshingIcon();
+        private static void AddLevelSetStatusMenuUI()
+        {
+            levelSetStatusMenu = CreateStatusMenu("LevelSetStatusMenu", "LEVEL SET STATUS", "关卡集信息", RefreshLevelSetCheck);
         }
 
         private static T17Button AddLevelSetButton(LevelSetInfoSO levelSet)
@@ -96,21 +87,6 @@ namespace OC2DIYLevel
                 () => OnLevelSetSelected(levelSet));
         }
 
-        //private static T17Button AddLevelButton(LevelInfoSO level)
-        //{
-        //    if (levelSelectionMenu == null) return null;
-        //    Action action = () =>
-        //    {
-        //        if (AnalyticsPublicizer.IsServer())
-        //            OnLevelSelected(level);
-        //    };
-        //    T17Button button = UIUtils.AddButton(
-        //        levelSelectionMenu, $"Level_{level.levelName}",
-        //        level.levelName, level.levelNameZH,
-        //        action);
-        //    return button;
-        //}
-
         private static void AddLevelSetSelectionUI()
         {
             levelSetSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSetSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
@@ -123,6 +99,41 @@ namespace OC2DIYLevel
                 var levelSet = DIYLevelAssetBundleManager.levelSetInfos[i].Value;
                 T17Button button = AddLevelSetButton(levelSet);
             }
+        }
+
+        private static FrontendOptionsMenu CreateStatusMenu(string name, string title, string titleZH, Action refresh)
+        {
+            GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
+            if (root == null) return null;
+            var menu = root.transform.Find("FixedAspectRootCanvas/ScreenSpaceCanvas/" + name)
+                ?.GetComponent<FrontendOptionsMenu>();
+            if (menu != null) return menu;
+
+            var backButton = new Button.ButtonClickedEvent();
+            backButton.AddListener(() => menu.OnCancelClicked());
+            var refreshButton = new Button.ButtonClickedEvent();
+            refreshButton.AddListener(() => refresh());
+            menu = UIUtils.CreateMenu(name, title, titleZH,
+                "BACK", "返回", backButton, "REFRESH", "刷新", refreshButton, width: 1.3f);
+            if (menu != null) menu.AddRefreshingIcon();
+            return menu;
+        }
+
+        private static void AddStatusRow(FrontendOptionsMenu menu, string number, string name,
+            string status, string version, bool error)
+        {
+            if (string.IsNullOrEmpty(version)) version = "N/A";
+            if (error)
+            {
+                status = $"<color=#FF3B30>{status}</color>";
+                version = $"<color=#FF3B30>{version}</color>";
+            }
+            string prefix = menu == clientsStatusMenu ? "ClientsStatus_" : "LevelSetStatus_";
+            UIUtils.AddButton(menu, prefix + number, null, null,
+                new[] { "Sep0", "PlayerNumber", "Sep1", "DisplayName", "Sep2", "Status", "Sep3", "Version", "Sep4" },
+                new[] { "|", number, "|", name, "|", status, "|", version, "|" },
+                new[] { 0.04f, 0.10f, 0.04f, 0.30f, 0.04f, 0.20f, 0.04f, 0.20f, 0.04f },
+                TextAnchor.MiddleCenter, null);
         }
 
         public static void ShowLevelSetSelectionMenuWithCheck()
@@ -139,125 +150,223 @@ namespace OC2DIYLevel
 
         private static void OnPlayersChange()
         {
-            if (levelSetSelectionMenu == null || clientsStatusMenu == null)
+            if (levelSetSelectionMenu == null || clientsStatusMenu == null || levelSetStatusMenu == null)
                 return;
             if (!clientsStatusMenu.isActiveAndEnabled && !levelSetSelectionMenu.isActiveAndEnabled)
                 return;
             var status = DIYLevelCommunication.GetClientsStatus();
             if (levelSetSelectionMenu.isActiveAndEnabled && status != DIYLevelConnectionStatus.Compatible)
             {
+                if (levelSetStatusMenu.isActiveAndEnabled)
+                    levelSetStatusMenu.OnCancelClicked();
                 levelSetSelectionMenu.OnCancelClicked();
                 UIUtils.Show(clientsStatusMenu);
                 ShowClientsStatusUI();
                 return;
             }
             if (clientsStatusMenu.isActiveAndEnabled)
-            {
                 ShowClientsStatusUI();
-                return;
-            }
+            else if (levelSetStatusMenu.isActiveAndEnabled)
+                ShowLevelSetStatusUI();
         }
 
         private static void ShowClientsStatusUI()
         {
-            if (clientsStatusMenu == null || !clientsStatusMenu.isActiveAndEnabled)
+            if (clientsStatusMenu == null || !clientsStatusMenu.isActiveAndEnabled) return;
+            if (DIYLevelCommunication.GetClientsStatus() == DIYLevelConnectionStatus.Pending)
+            {
+                clientsStatusMenu.SetRefreshingIconActive(true);
                 return;
-            var status = DIYLevelCommunication.GetClientsStatus();
+            }
+
             clientsStatusMenu.SetRefreshingIconActive(true);
-            if (status == DIYLevelConnectionStatus.Pending)
-            {
-                return;
-            }
-
             foreach (var player in DIYLevelCommunication.GetPlayers())
-            {
-                float[] widthRatios = new float[] { 0.04f, 0.1f, 0.04f, 0.3f, 0.04f, 0.2f, 0.04f, 0.2f, 0.04f };
-                string[] names = new string[]
-                {
-                    "Sep0",
-                    "PlayerNumber",
-                    "Sep1",
-                    "DisplayName",
-                    "Sep2",
-                    "Status",
-                    "Sep3",
-                    "Version",
-                    "Sep4",
-                };
-
-                string statusString = player.Status.ToString();
-                string versionString = player.Version == null ? "N/A" : player.Version.ToString();
-                if (player.Status == DIYLevelConnectionStatus.Incompatible ||
-                    player.Status == DIYLevelConnectionStatus.NoMod)
-                {
-                    statusString = $"<color=#FF3B30>{statusString}</color>";
-                    versionString = $"<color=#FF3B30>{versionString}</color>";
-                }
-                string[] contents = new string[]
-                {
-                    "|", player.PlayerNumber.ToString(),
-                    "|", player.DisplayName,
-                    "|", statusString,
-                    "|", versionString,
-                    "|",
-                };
-
-                UIUtils.AddButton(clientsStatusMenu, $"ClientsStatus_{player.PlayerNumber}", null, null,
-                    names, contents, widthRatios, TextAnchor.MiddleCenter, null);
-            }
+                AddClientStatusRow(player);
             clientsStatusMenu.SetRefreshingIconActive(false);
         }
 
-        //private static void AddLevelSelectionUI()
-        //{
-        //    levelSelectionMenu = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu/FixedAspectRootCanvas/ScreenSpaceCanvas/LevelSelectionMenu")?.GetComponent<FrontendOptionsMenu>();
-        //    if (levelSelectionMenu != null) return;
-
-        //    levelSelectionMenu = UIUtils.CreateMenu("LevelSelectionMenu", "LevelSetName", "LevelSetName");
-        //}
-
         private static void OnLevelSetSelected(LevelSetInfoSO levelSet)
         {
+            if (DIYLevelCommunication.BlockNewClients) return;
+            DIYLevelAssetBundleManager.selectedLevelSet = levelSet;
+            RunLevelSetCheck();
+        }
+
+        private static void RefreshLevelSetCheck()
+        {
+            if (DIYLevelCommunication.IsCheckingLevelSet) return;
+            RunLevelSetCheck();
+        }
+
+        private static void RunLevelSetCheck()
+        {
+            var levelSet = DIYLevelAssetBundleManager.selectedLevelSet;
             if (DIYLevelCommunication.GetClientsStatus() != DIYLevelConnectionStatus.Compatible)
+            {
+                OnPlayersChange();
                 return;
+            }
 
-            selectedLevelSet = levelSet;
+            Guid uid = new Guid(levelSet.uid);
+            Guid baseUid = new Guid(levelSet.baseUID);
 
-            //if (levelSetSelectionMenu == null || levelSelectionMenu == null) return;
-            //T17Text text = levelSelectionMenu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
-            //UIUtils.SetText(text, levelSet.levelSetName, levelSet.levelSetNameZH);
-            //UIUtils.ClearAllMenuContent(levelSelectionMenu);
-            //foreach (var level in levelSet.levelInfos)
-            //{
-            //    T17Button levelButton = AddLevelButton(level);
-            //}
+            if (DIYLevelCommunication.BlockNewClients)
+                DIYLevelCommunication.RequestLevelSetCheck(uid, baseUid);
+            else
+                DIYLevelCommunication.BeginLevelSetCheck(uid, baseUid, OnLevelSetStatusChecked, ClearLevelSetStatusUI);
 
-            //GameObject root = GameObject.Find("/Frontend/FrontendParent/FrontendRootMenu");
-            //FrontendRootMenu frontendRootMenu = root.GetComponent<FrontendRootMenu>();
-            //GamepadUser user = (GamepadUser)frontendRootMenu.GetType()
-            //    .GetField("m_CurrentGamepadUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-            //    .GetValue(frontendRootMenu);
-            //levelSelectionMenu.Show(user, levelSetSelectionMenu, root, false);
+            // 单人时已同步尝试打开存档菜单。
+            if (!DIYLevelCommunication.IsCheckingLevelSet) return;
+            ShowLevelSetStatusMenu();
+            levelSetStatusMenu.SetRefreshingIconActive(true);
+        }
 
-            FrontendDLCMenu frontendDLCMenu = dlcSelectButton.GetType()
-                .GetField("m_buttonHandler", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(dlcSelectButton) as FrontendDLCMenu;
+        private static void ShowLevelSetStatusMenu()
+        {
+            if (!levelSetStatusMenu.isActiveAndEnabled)
+                UIUtils.Show(levelSetStatusMenu, levelSetSelectionMenu);
+
+            WatchMenu(levelSetStatusMenu);
+            string name = DIYLevelAssetBundleManager.selectedLevelSet.levelSetName;
+            string nameZH = DIYLevelAssetBundleManager.selectedLevelSet.levelSetNameZH;
+            var header = levelSetStatusMenu.transform.Find("SettingsBody/HeaderBacker/Header").GetComponent<T17Text>();
+            UIUtils.SetText(header, $"LEVEL SET STATUS [{name}]", $"关卡集信息 [{nameZH}]");
+        }
+
+        private static bool OnLevelSetStatusChecked()
+        {
+            DIYLevelCommunication.LevelSetCheck check = DIYLevelCommunication.levelSetCheck;
+            if (levelSetSelectionMenu == null || !levelSetSelectionMenu.isActiveAndEnabled)
+                return false;
+
+            if (!check.AllInstalled)
+            {
+                ShowLevelSetStatusUI();
+                return true;
+            }
+
+            // 全部通过。切换到存档菜单时保留禁止加入的状态。
+            if (levelSetStatusMenu.isActiveAndEnabled)
+            {
+                WatchMenu(null);
+                levelSetStatusMenu.Hide(true, false);
+            }
+
+            ShowSaveDialog();
+            return true;
+        }
+
+        private static void ShowLevelSetStatusUI()
+        {
+            DIYLevelCommunication.LevelSetCheck check = DIYLevelCommunication.levelSetCheck;
+            if (check == null || check.Waiting) return;
+
+            levelSetStatusMenu.SetRefreshingIconActive(true);
+            var remaining = new List<IOnlineMultiplayerSessionUserId>(check.Results.Keys);
+            foreach (var player in DIYLevelCommunication.GetPlayers())
+            {
+                string number = player.PlayerNumber.ToString();
+                if (player.IsLocal)
+                {
+                    AddStatusRow(levelSetStatusMenu, number, player.DisplayName, 
+                        UIUtils.GetLocalizedText("Local", "本机"), DIYLevelAssetBundleManager.selectedLevelSet.version, false);
+                    continue;
+                }
+
+                var id = DIYLevelCommunication.GetPlayerSessionId(player.PlayerNumber);
+                DIYLevelSetStatusInfo result;
+                if (id == null || !check.Results.TryGetValue(id, out result)) continue;
+                remaining.Remove(id);
+                AddLevelSetStatusRow(number, player.DisplayName, result);
+            }
+
+            // 玩家列表晚于连接信息更新时，仍要显示未通过检查的客机。
+            foreach (var id in remaining)
+                AddLevelSetStatusRow("—", id.DisplayName, check.Results[id]);
+
+            levelSetStatusMenu.SetRefreshingIconActive(false);
+        }
+
+        private static void AddClientStatusRow(DIYLevelPlayerStatusInfo player)
+        {
+            string status;
+            switch (player.Status)
+            {
+                case DIYLevelConnectionStatus.Local:
+                    status = UIUtils.GetLocalizedText("Local", "本机");
+                    break;
+                case DIYLevelConnectionStatus.Pending:
+                    status = UIUtils.GetLocalizedText("Pending", "等待中");
+                    break;
+                case DIYLevelConnectionStatus.NoMod:
+                    status = UIUtils.GetLocalizedText("No mod", "无模组/版本低");
+                    break;
+                case DIYLevelConnectionStatus.Compatible:
+                    status = UIUtils.GetLocalizedText("Compatible", "兼容");
+                    break;
+                case DIYLevelConnectionStatus.Incompatible:
+                    status = UIUtils.GetLocalizedText("Incompatible", "不兼容");
+                    break;
+                default:
+                    status = UIUtils.GetLocalizedText("Unknown", "未知");
+                    break;
+            }
+            AddStatusRow(clientsStatusMenu, player.PlayerNumber.ToString(), player.DisplayName,
+                status, player.Version?.ToString(),
+                player.Status == DIYLevelConnectionStatus.Incompatible || player.Status == DIYLevelConnectionStatus.NoMod);
+        }
+
+        private static void AddLevelSetStatusRow(string number, string name, DIYLevelSetStatusInfo result)
+        {
+            string status;
+            switch (result.Status)
+            {
+                case DIYLevelSetStatus.Installed:
+                    status = UIUtils.GetLocalizedText("Installed", "已安装");
+                    break;
+                case DIYLevelSetStatus.DifferentUID:
+                    status = UIUtils.GetLocalizedText("UID mismatch", "UID 不匹配");
+                    break;
+                case DIYLevelSetStatus.Timeout:
+                    status = UIUtils.GetLocalizedText("Timeout", "超时");
+                    break;
+                default:
+                    status = UIUtils.GetLocalizedText("Missing", "未安装");
+                    break;
+            }
+            AddStatusRow(levelSetStatusMenu, number, name, status, result.Version,
+                result.Status != DIYLevelSetStatus.Installed);
+        }
+
+        private static void ShowSaveDialog()
+        {
             SelectSaveDialog selectSaveDialog = T17FrontendFlow.Instance.gameObject.RequireComponentRecursive<SelectSaveDialog>();
             selectSaveDialog.Mode = SaveDialogMode.LoadGame;
             selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
-            selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, levelSetSelectionMenu, null, false);
+            selectSaveDialog.Show(levelSetSelectionMenu.CurrentGamepadUser, levelSetSelectionMenu, null, false);
+
+            WatchMenu(selectSaveDialog);
         }
 
-        //private static void OnLevelSelected(LevelInfoSO level)
-        //{
-        //    selectedLevel = level;
-        //    FrontendDLCMenu frontendDLCMenu = dlcSelectButton.GetType()
-        //        .GetField("m_buttonHandler", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-        //        .GetValue(dlcSelectButton) as FrontendDLCMenu;
-        //    SelectSaveDialog selectSaveDialog = T17FrontendFlow.Instance.gameObject.RequireComponentRecursive<SelectSaveDialog>();
-        //    selectSaveDialog.Mode = SaveDialogMode.LoadGame;
-        //    selectSaveDialog.DLC = DIYLevelAssetBundleManager.diyDLCFrontendData.m_DLCID;
-        //    selectSaveDialog.Show(frontendDLCMenu.CurrentGamepadUser, frontendDLCMenu, null, false);
-        //}
+        private static void WatchMenu(BaseMenuBehaviour menu)
+        {
+            if (watchedMenu == menu) return;
+            if (watchedMenu != null) watchedMenu.OnHide -= OnWatchedMenuHidden;
+            watchedMenu = menu;
+            if (menu != null) menu.OnHide += OnWatchedMenuHidden;
+        }
+
+        private static void OnWatchedMenuHidden(BaseMenuBehaviour menu)
+        {
+            if (DIYLevelCommunication.BlockNewClients) DIYLevelCommunication.EndLevelSetCheck();
+            else ClearLevelSetStatusUI();
+        }
+
+        private static void ClearLevelSetStatusUI()
+        {
+            WatchMenu(null);
+            if (levelSetStatusMenu != null && levelSetStatusMenu.isActiveAndEnabled)
+                levelSetStatusMenu.Hide(true, false);
+        }
     }
 }

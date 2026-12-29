@@ -89,13 +89,12 @@ namespace OC2DIYLevel
             var progress = diyLevelGameSession.Progress;
             int _slot = diyLevelGameSession.SaveSlot;
 
-            LevelInfoSO[] levelInfos = DIYLevelAssetBundleManager.GetAllLevelInfos();
+            LevelInfoSO[] levelInfos = levelSet == null ? DIYLevelAssetBundleManager.GetAllLevelInfos() : levelSet.levelInfos;
             SceneDirectoryData sceneDirectoryData = diyLevelGameSession.Progress.GetSceneDirectory();
             FileStream fileStream = null;
             try
             {
                 string fileAddress = GetFileAddress(levelSet, _slot);
-                string fileAddressOld = GetFileAddress(null, _slot);
                 string path = fileAddress.Substring(0, fileAddress.LastIndexOf('/'));
                 if (!Directory.Exists(path))
                 {
@@ -119,11 +118,10 @@ namespace OC2DIYLevel
                     };
                     levelDatas[i] = levelData;
                 }
-                
-                if (File.Exists(fileAddress) || File.Exists(fileAddressOld))
+
+                if (File.Exists(fileAddress))
                 {
-                    string readFrom = File.Exists(fileAddress) ? fileAddress : fileAddressOld;
-                    byte[] arrayOld = File.ReadAllBytes(readFrom);
+                    byte[] arrayOld = File.ReadAllBytes(fileAddress);
                     string textOld = Encoding.UTF8.GetString(arrayOld);
                     DIYLevelSaveData dataOld = JsonUtility.FromJson<DIYLevelSaveData>(textOld);
                     LevelData[] levelDatasOld = dataOld.levelDataJson.Select(x => JsonUtility.FromJson<LevelData>(x)).ToArray();
@@ -177,7 +175,7 @@ namespace OC2DIYLevel
         {
             string name = levelSet.levelSetName;
             if (string.IsNullOrEmpty(name))
-                return levelSet.uid;
+                return "Noname";
 
             foreach (char c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '_');
@@ -185,7 +183,7 @@ namespace OC2DIYLevel
             name = name.Trim();
 
             if (name.Length == 0)
-                return levelSet.uid;
+                return "Noname";
 
             return name;
         }
@@ -198,7 +196,8 @@ namespace OC2DIYLevel
                 return Path.Combine(dir, $"savefiles/DIYLevel_SaveFile_{slot}.save");
             }
             string name = SanitizeLevelSetName(levelSet);
-            return Path.Combine(dir, $"savefiles/DIYLevel_{name}_SaveFile_{slot}.save");
+            string uid = levelSet.baseUID;
+            return Path.Combine(dir, $"savefiles/DIYLevel_{name}_{uid}_SaveFile_{slot}.save");
         }
 
         public class LevelData

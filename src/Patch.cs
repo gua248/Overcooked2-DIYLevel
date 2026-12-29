@@ -147,7 +147,7 @@ namespace OC2DIYLevel
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             if (session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            DIYLevelAssetBundleManager.LoadWorldMapServer(DIYLevelEntryUI.selectedLevelSet);
+            DIYLevelAssetBundleManager.LoadWorldMapServer(DIYLevelAssetBundleManager.selectedLevelSet);
 
             if (T17FrontendFlow.Instance != null)
             {
@@ -178,7 +178,7 @@ namespace OC2DIYLevel
             if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
             if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            __result = DIYLevelSaveManager.GetFileAddress(null, _slot);
+            __result = DIYLevelSaveManager.GetFileAddress(DIYLevelAssetBundleManager.selectedLevelSet, _slot);
             return false;
         }
 
@@ -189,7 +189,7 @@ namespace OC2DIYLevel
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            __result = DIYLevelSaveManager.LoadData(null);
+            __result = DIYLevelSaveManager.LoadData(DIYLevelAssetBundleManager.selectedLevelSet);
             return false;
         }
 
@@ -205,8 +205,17 @@ namespace OC2DIYLevel
                 yield break;
             }
 
-            string path = DIYLevelSaveManager.GetFileAddress(null, _slot);
-            _result.Value = (File.Exists(path) ? SaveLoadResult.Exists : SaveLoadResult.NotExist);
+            string path = DIYLevelSaveManager.GetFileAddress(DIYLevelAssetBundleManager.selectedLevelSet, _slot);
+            _result.Value = SaveLoadResult.Exists;
+            if (!File.Exists(path))
+            {
+                path = DIYLevelSaveManager.GetFileAddress(null, _slot);
+                if (!File.Exists(path))
+                {
+                    _result.Value = SaveLoadResult.NotExist;
+                }
+            }
+
             if (_result.Value == SaveLoadResult.Exists)
             {
                 try
@@ -231,7 +240,7 @@ namespace OC2DIYLevel
             if (!DIYLevelAssetBundleManager.IsInitialized) return true;
             if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum, DIYLevelEntryUI.selectedLevelSet);
+            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum, DIYLevelAssetBundleManager.selectedLevelSet);
             return false;
         }
 
@@ -266,7 +275,7 @@ namespace OC2DIYLevel
             if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
             if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            __result = DIYLevelSaveManager.SaveFile(null);
+            __result = DIYLevelSaveManager.SaveFile(DIYLevelAssetBundleManager.selectedLevelSet);
             return false;
         }
 
