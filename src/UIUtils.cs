@@ -156,6 +156,7 @@ namespace OC2DIYLevel
                 .GetValue(menu);
             string minText = GetLocalizedText("Min.", "最低兼容");
             versionString.SetNonLocalizedText($"v{DIYLevelPlugin.VERSION} | {minText} v{DIYLevelPlugin.MINCOMPATIBLEVERSION}");
+            versionString.color = new Color32(26, 61, 92, 255);
             menu.GetType()
                 .GetField("m_VersionString", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .SetValue(menu, null);
