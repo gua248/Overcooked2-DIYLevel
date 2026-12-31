@@ -7,7 +7,7 @@ using OC2DIYLevel.Networking;
 using System;
 using System.Collections;
 using UnityEngine;
-
+using OC2DIYLevel.LevelSetBundles;
 
 namespace OC2DIYLevel
 {
@@ -25,6 +25,7 @@ namespace OC2DIYLevel
             pluginInstance = this;
             patcher = new Harmony("dev.gua.overcooked.diylevel");
             patcher.PatchAll(typeof(Patch));
+            patcher.PatchAll(typeof(LevelSetLoadingPatch));
             Patch.ServerMessengerPatch.Patch(patcher);
             patcher.PatchAll(typeof(LevelEditorPatch));
             ReversePatch.Patch(patcher);
@@ -67,6 +68,7 @@ namespace OC2DIYLevel
             SteamLobbyGUI.Start();
 
             RuntimePrefabManager.Init();
+            DIYLevelAssetBundleManager.RegisterSceneEvents();
             UIUtils.Init();
             SteamLobbyManager.Init();
             CustomArcadeEntryUI.Init();

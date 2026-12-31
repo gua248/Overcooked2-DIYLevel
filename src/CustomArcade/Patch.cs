@@ -14,7 +14,7 @@ using System.Xml.Linq;
 using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
-
+using OC2DIYLevel.LevelSetBundles;
 
 namespace OC2DIYLevel.CustomArcade
 {
@@ -129,7 +129,7 @@ namespace OC2DIYLevel.CustomArcade
                 int index = DIYLevelAssetBundleManager.levelSetInfos.FindIndex(x => x.Value.uid == levelSetUID);
                 if (index >= 0)
                 {
-                    LevelInfoSO[] levels = DIYLevelAssetBundleManager.levelSetInfos[index].Value.levelInfos;
+                    LevelMetadata[] levels = DIYLevelAssetBundleManager.levelSetInfos[index].Value.levelInfos;
                     int levelIndex = UnityEngine.Random.Range(0, levels.Length);
                     sceneName = levels[levelIndex].sceneName;
                 }
@@ -359,7 +359,7 @@ namespace OC2DIYLevel.CustomArcade
         [HarmonyPatch(typeof(T17TabPanel), "OnTabSelected")]
         private static void T17TabPanel_OnTabSelected_Patch()
         {
-            CustomArcadeEntryUI.AddUI();
+            if (DIYLevelAssetBundleManager.IsInitialized) CustomArcadeEntryUI.AddUI();
         }
     }
 }

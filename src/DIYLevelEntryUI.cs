@@ -1,12 +1,11 @@
-﻿using LevelEditorStub;
-using OC2DIYLevel.Networking;
+﻿using OC2DIYLevel.Networking;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Team17.Online;
 using UnityEngine;
 using UnityEngine.UI;
-
+using OC2DIYLevel.LevelSetBundles;
 
 namespace OC2DIYLevel
 {
@@ -53,7 +52,7 @@ namespace OC2DIYLevel
             levelSetStatusMenu = CreateStatusMenu("LevelSetStatusMenu", "LEVEL SET STATUS", "关卡集信息", RefreshLevelSetCheck);
         }
 
-        private static T17Button AddLevelSetButton(LevelSetInfoSO levelSet)
+        private static T17Button AddLevelSetButton(LevelSetMetadata levelSet)
         {
             if (levelSetSelectionMenu == null) return null;
 
@@ -185,7 +184,7 @@ namespace OC2DIYLevel
             clientsStatusMenu.SetRefreshingIconActive(false);
         }
 
-        private static void OnLevelSetSelected(LevelSetInfoSO levelSet)
+        private static void OnLevelSetSelected(LevelSetMetadata levelSet)
         {
             if (DIYLevelCommunication.BlockNewClients) return;
             DIYLevelAssetBundleManager.selectedLevelSet = levelSet;

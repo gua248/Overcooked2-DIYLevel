@@ -7,7 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
-
+using OC2DIYLevel.LevelSetBundles;
 
 namespace OC2DIYLevel
 {
@@ -264,41 +264,58 @@ namespace OC2DIYLevel
 
         public static SceneDirectoryData SetupSceneDirectoryData(LevelInfoSO[] levelInfos)
         {
-            SceneDirectoryData diyLevelSceneDirectoryData = ScriptableObject.CreateInstance<SceneDirectoryData>();
-            diyLevelSceneDirectoryData.name = "DIYLevelSceneDirectory";
-            List<SceneDirectoryData.SceneDirectoryEntry> entries = new List<SceneDirectoryData.SceneDirectoryEntry>();
-            foreach (LevelInfoSO levelInfo in levelInfos)
+            var directory = CreateDirectory(levelInfos.Select(LevelMetadata.Create).ToArray());
+            for (int i = 0; i < levelInfos.Length; ++i)
+                Populate(directory.Scenes[i], levelInfos[i]);
+            return directory;
+        }
+
+        // Save slots need the original scene indices and player variants, but no Unity assets.
+        public static SceneDirectoryData CreateDirectory(LevelMetadata[] levels)
+        {
+            var directory = ScriptableObject.CreateInstance<SceneDirectoryData>();
+            directory.name = "DIYLevelSceneDirectory";
+            directory.Scenes = new SceneDirectoryData.SceneDirectoryEntry[levels.Length];
+            for (int i = 0; i < levels.Length; ++i)
             {
-                SceneDirectoryData.SceneDirectoryEntry entry = new SceneDirectoryData.SceneDirectoryEntry();
-                entry.Label = string.Format("\"{0}\"", UIUtils.GetLocalizedText(levelInfo.levelName, levelInfo.levelNameZH));
-                entry.LoadScreenOverride = levelInfo.screenshot;
+                var level = levels[i];
+                var entry = new SceneDirectoryData.SceneDirectoryEntry();
+                entry.Label = string.Format("\"{0}\"", UIUtils.GetLocalizedText(level.levelName, level.levelNameZH));
                 entry.AvailableInLobby = false;
-                entry.m_supportedGameModes = levelInfo.levelType == LevelInfoSO.LevelType.Horde ? 1 : -1;
+                entry.m_supportedGameModes = -1;
                 entry.SceneVarients = new SceneDirectoryData.PerPlayerCountDirectoryEntry[4];
-                for (int i = 0; i < 4; i++)
-                {
-                    var sceneVarients = new SceneDirectoryData.PerPlayerCountDirectoryEntry();
-                    sceneVarients.PlayerCount = i + 1;
-                    sceneVarients.LevelConfig = SetupConfig(levelInfo, i + 1);
-                    sceneVarients.SceneName = levelInfo.sceneName;
-                    //sceneVarients.SceneName = string.Format("DIYLevel/{0}/{1}", levelSetInfo.levelSetName, levelInfo.sceneName);
-                    sceneVarients.Screenshot = levelInfo.screenshot;
-                    LevelConfigSetupPerPlayerCountSO configSetupPerPlayerCount = GetConfigPerPlayerCount(levelInfo, i + 1);
-                    sceneVarients.GetType()
-                        .GetField("m_PCStarBoundaries", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
-                        .SetValue(sceneVarients, new SceneDirectoryData.StarBoundaries
-                        {
-                            m_OneStarScore = configSetupPerPlayerCount.m_OneStarScore,
-                            m_TwoStarScore = configSetupPerPlayerCount.m_TwoStarScore,
-                            m_ThreeStarScore = configSetupPerPlayerCount.m_ThreeStarScore,
-                            m_FourStarScore = configSetupPerPlayerCount.m_FourStarScore,
-                        });
-                    entry.SceneVarients[i] = sceneVarients;
-                }
-                entries.Add(entry);
+                for (int j = 0; j < entry.SceneVarients.Length; ++j)
+                    entry.SceneVarients[j] = new SceneDirectoryData.PerPlayerCountDirectoryEntry
+                    {
+                        PlayerCount = j + 1,
+                        SceneName = level.sceneName
+                    };
+                directory.Scenes[i] = entry;
             }
-            diyLevelSceneDirectoryData.Scenes = entries.ToArray();
-            return diyLevelSceneDirectoryData;
+            return directory;
+        }
+
+        private static readonly FieldInfo starBoundaries = typeof(SceneDirectoryData.PerPlayerCountDirectoryEntry)
+            .GetField("m_PCStarBoundaries", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        public static void Populate(SceneDirectoryData.SceneDirectoryEntry entry, LevelInfoSO level)
+        {
+            entry.LoadScreenOverride = level.screenshot;
+            entry.m_supportedGameModes = level.levelType == LevelInfoSO.LevelType.Horde ? 1 : -1;
+            // GameSession.LevelSettings can already hold a reference to this exact variant.
+            foreach (var variant in entry.SceneVarients)
+            {
+                variant.LevelConfig = SetupConfig(level, variant.PlayerCount);
+                variant.Screenshot = level.screenshot;
+                var config = GetConfigPerPlayerCount(level, variant.PlayerCount);
+                starBoundaries.SetValue(variant, new SceneDirectoryData.StarBoundaries
+                {
+                    m_OneStarScore = config.m_OneStarScore,
+                    m_TwoStarScore = config.m_TwoStarScore,
+                    m_ThreeStarScore = config.m_ThreeStarScore,
+                    m_FourStarScore = config.m_FourStarScore
+                });
+            }
         }
 
         private static RecipeMoneyData BuildRecipeMoneyData(HordeLevelConfig hordeLevelConfig, List<RecipeList.Entry> allEntries)

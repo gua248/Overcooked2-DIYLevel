@@ -1,6 +1,5 @@
 ﻿using BitStream;
 using HarmonyLib;
-using LevelEditorStub;
 using OC2DIYLevel.Extension;
 using System;
 using System.Collections.Generic;
@@ -9,6 +8,7 @@ using Team17.Online;
 using Team17.Online.Multiplayer;
 using Team17.Online.Multiplayer.Connection;
 using UnityEngine;
+using OC2DIYLevel.LevelSetBundles;
 
 namespace OC2DIYLevel.Networking
 {
@@ -321,7 +321,7 @@ namespace OC2DIYLevel.Networking
             get { return levelSetCheck != null && levelSetCheck.Waiting; }
         }
 
-        public static LevelSetInfoSO FindLevelSet(Guid uid)
+        public static LevelSetMetadata FindLevelSet(Guid uid)
         {
             var infos = DIYLevelAssetBundleManager.levelSetInfos;
             if (infos == null || uid == Guid.Empty) return null;

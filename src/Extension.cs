@@ -48,6 +48,18 @@ namespace OC2DIYLevel.Extension
         private static FieldInfo fieldInfo_ServerMessenger_m_deferredLoadLevelState = AccessTools.Field(
             AccessTools.TypeByName("ServerMessenger"), "m_deferredLoadLevelState");
         private static Type type_DeferredLoadLevelState = AccessTools.TypeByName("ServerMessenger+DeferredLoadLevelState");
+        private static readonly MethodInfo methodInfo_ServerMessenger_SetupCoopSession = AccessTools.Method("ServerMessenger:SetupCoopSession");
+
+        public static void SetupCoopSession(GameSession session)
+        {
+            methodInfo_ServerMessenger_SetupCoopSession.Invoke(null, new object[]
+            {
+                session.DLC,
+                session.Progress.SaveData,
+                session.m_shownMetaDialogs,
+                session.GameModeSessionConfig
+            });
+        }
 
         public static void LoadLevel(uint uLevelIndex, uint players, GameState setAtLoadingBegin, GameState waitForHide = GameState.NotSet)
         {

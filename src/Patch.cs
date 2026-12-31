@@ -12,6 +12,7 @@ using System.Text;
 using Team17.Online;
 using Team17.Online.Multiplayer.Messaging;
 using UnityEngine;
+using OC2DIYLevel.LevelSetBundles;
 
 namespace OC2DIYLevel
 {
@@ -205,6 +206,12 @@ namespace OC2DIYLevel
                 yield break;
             }
 
+            if (DIYLevelAssetBundleManager.selectedLevelSet == null)
+            {
+                _result.Value = SaveLoadResult.NotExist;
+                yield break;
+            }
+
             string path = DIYLevelSaveManager.GetFileAddress(DIYLevelAssetBundleManager.selectedLevelSet, _slot);
             _result.Value = SaveLoadResult.Exists;
             if (!File.Exists(path))
@@ -235,13 +242,77 @@ namespace OC2DIYLevel
 
         [HarmonyPrefix]
         [HarmonyPatch(typeof(SelectSaveDialog), "CreateFreshGameSessionForSlot")]
-        private static bool SelectSaveDialog_CreateFreshGameSessionForSlot_Patch(int _dlcNum, int _slotNum, ref GameSession __result)
+        private static bool SelectSaveDialog_CreateFreshGameSessionForSlot_Patch(
+            int _dlcNum,
+            int _slotNum,
+            ref GameSession __result,
+            ref HighScoreRepository ___s_cachedHighScores)
         {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            if (_dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
+            if (!DIYLevelAssetBundleManager.IsInitialized || _dlcNum != DIYLevelAssetBundleManager.diyLevelDLCId)
+                return true;
 
-            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum, DIYLevelAssetBundleManager.selectedLevelSet);
+            var set = DIYLevelAssetBundleManager.selectedLevelSet;
+            bool sameSet = set != null && set == DIYLevelAssetBundleManager.sessionLevelSet;
+
+            __result = DIYLevelAssetBundleManager.StartEmptySession(_slotNum, set);
+
+            var scores = __result.HighScoreRepository;
+            if (sameSet &&
+                ___s_cachedHighScores != null &&
+                ___s_cachedHighScores.DLC == _dlcNum)
+            {
+                scores.Fill(___s_cachedHighScores, false);
+            }
+            ___s_cachedHighScores = scores;
+
             return false;
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(SaveSlotElement), "UpdateUIEmpty")]
+        private static void SaveSlotElement_UpdateUIEmpty_Patch(
+            SaveSlotElement __instance,
+            GameObject ___m_noSaveSlot,
+            GameObject ___m_validSaveSlot,
+            GameObject ___m_newGamePlusMarker,
+            T17Text ___m_levelName,
+            T17Text ___m_starCount)
+        {
+            if (__instance.DLC != DIYLevelAssetBundleManager.diyLevelDLCId ||
+                __instance.Slot < 0 ||
+                DIYLevelAssetBundleManager.selectedLevelSet != null)
+                return;
+
+            ___m_noSaveSlot.SetActive(false);
+            if (___m_newGamePlusMarker != null)
+                ___m_newGamePlusMarker.SetActive(false);
+
+            ___m_validSaveSlot.SetActive(true);
+            ___m_levelName.SetNonLocalizedText(UIUtils.GetLocalizedText("NO PREVIEW", "无预览"));
+            ___m_starCount.SetNonLocalizedText("---");
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(SelectSaveDialog), "Show")]
+        private static void SelectSaveDialog_Show_Patch(SelectSaveDialog __instance, bool __result, T17Text ___m_info)
+        {
+            if (!__result || __instance.DLC != DIYLevelAssetBundleManager.diyLevelDLCId || ___m_info == null)
+                return;
+
+            var set = DIYLevelAssetBundleManager.selectedLevelSet;
+            if (set == null)
+            {
+                UIUtils.SetText(___m_info,
+                    "Save previews unavailable (legacy host version). Selected save loads upon entering the level.",
+                    "旧版主机不支持存档预览。进入关卡时读取所选存档。");
+                return;
+            }
+
+            string name = UIUtils.GetLocalizedText(set.levelSetName, set.levelSetNameZH);
+            if (!string.IsNullOrEmpty(name))
+                ___m_info.SetNonLocalizedText(Localization.Get(
+                    "Text.Menu.SaveSlotInfo",
+                    new LocToken("[DLCNAME]", name.ToUpperInvariant())));
         }
 
         [HarmonyPrefix]
@@ -275,40 +346,22 @@ namespace OC2DIYLevel
             if ((int)Enum.Parse(type, "Meta") == (int)_type) return true;
             if (_dlcNumber != DIYLevelAssetBundleManager.diyLevelDLCId) return true;
 
-            __result = DIYLevelSaveManager.SaveFile(DIYLevelAssetBundleManager.selectedLevelSet);
+            __result = DIYLevelSaveManager.SaveFile(DIYLevelAssetBundleManager.sessionLevelSet);
             return false;
         }
 
-        private static string diyLevelPath = string.Empty;
+        private static string diyLevelPath;
 
+        // Both sync and async file opens obtain their path before this call returns.
         [HarmonyPrefix]
         [HarmonyPatch(typeof(AssetBundleManager), "LoadAssetBundleInternal")]
         private static void AssetBundleManager_LoadAssetBundleInternal_Patch(string assetBundleName)
         {
-            diyLevelPath = string.Empty;
-            if (!DIYLevelAssetBundleManager.IsInitialized) return;
-            if (File.Exists(AssetBundleManager.GetStreamingAssetsPath() + "/" + assetBundleName)) return;
-
-            if (assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap)
-            {
-                diyLevelPath = DIYLevelAssetBundleManager.defaultWorldMapPath;
-                return;
-            }
-
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-            {
-                if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName.ToLowerInvariant() == assetBundleName)
-                {
-                    diyLevelPath = kv.Key;
-                    return;
-                }
-                int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName.ToLowerInvariant() == assetBundleName);
-                if (index != -1)
-                {
-                    diyLevelPath = kv.Key;
-                    return;
-                }
-            }
+            diyLevelPath = null;
+            var loader = LevelSetLoader.Current;
+            if (loader == null || !loader.Ready || !loader.Contains(assetBundleName)) return;
+            diyLevelPath = assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap
+                ? DIYLevelAssetBundleManager.defaultWorldMapPath : loader.Folder;
         }
 
         [HarmonyPrefix]
@@ -316,30 +369,9 @@ namespace OC2DIYLevel
         private static bool AssetBundleManager_LoadDependencies_Patch(string assetBundleName, bool async,
             AssetBundleManifest ___m_AssetBundleManifest, Dictionary<string, string[]> ___m_Dependencies)
         {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return true;
-            string[] dependencies = null;
-            if (assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap)
-            {
-                dependencies = DIYLevelAssetBundleManager.defaultWorldMapDependencies;
-            }
-            else
-            {
-                foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-                {
-                    if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName.ToLowerInvariant() == assetBundleName)
-                    {
-                        dependencies = kv.Value.worldMapInfo.dependencies;
-                        break;
-                    }
-                    int index = kv.Value.levelInfos.FindIndex_Predicate(x => x.sceneName.ToLowerInvariant() == assetBundleName);
-                    if (index != -1)
-                    {
-                        dependencies = kv.Value.levelInfos[index].dependencies;
-                        break;
-                    }
-                }
-            }
-
+            var loader = LevelSetLoader.Current;
+            if (loader == null || !loader.Ready) return true;
+            string[] dependencies = loader.Dependencies(assetBundleName);
             if (dependencies != null)
             {
                 string[] allDependencies = dependencies
@@ -365,7 +397,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(AssetBundleManager), "GetStreamingAssetsPath")]
         private static bool AssetBundleManager_GetStreamingAssetsPath_Patch(ref string __result)
         {
-            if (diyLevelPath != string.Empty)
+            if (diyLevelPath != null)
             {
                 __result = diyLevelPath;
                 return false;
@@ -378,39 +410,45 @@ namespace OC2DIYLevel
         private static void NetworkUtils_LevelLoadByName_Patch(Serialisable message)
         {
             if (!DIYLevelAssetBundleManager.IsInitialized) return;
-            LevelLoadByNameMessage levelLoadByNameMessage = (LevelLoadByNameMessage)message;
-            string assetBundleName = levelLoadByNameMessage.m_Scene;
-
-            if (assetBundleName == DIYLevelAssetBundleManager.defaultWorldMap)
+            var load = (LevelLoadByNameMessage)message;
+            string scene = load.m_Scene;
+            if (string.IsNullOrEmpty(scene)) return;
+            // The default map's return trip already has a live session and no UID suffix.
+            if (scene == DIYLevelAssetBundleManager.defaultWorldMap)
                 return;
 
-            if (assetBundleName.StartsWith(DIYLevelAssetBundleManager.defaultWorldMap + "_"))
+            bool isMapWithUid = scene.StartsWith(DIYLevelAssetBundleManager.defaultWorldMap + "_", StringComparison.Ordinal);
+            var set = LevelSetLoader.Resolve(scene);
+            if (isMapWithUid && set == null)
             {
-                string uid = assetBundleName.Substring(DIYLevelAssetBundleManager.defaultWorldMap.Length + 1);
-                foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-                {
-                    if (kv.Value.uid == uid)
-                    {
-                        levelLoadByNameMessage.m_Scene = DIYLevelAssetBundleManager.defaultWorldMap;
-                        DIYLevelAssetBundleManager.LoadWorldMapClientPatch(kv.Value);
-                        return;
-                    }
-                }
+                LevelSetLoadingPatch.RejectMissingMap(load);
+                return;
+            }
+            if (set == null)
+            {
+                var session = GameUtils.GetGameSession();
+                if (load.m_StartLoadGameState != GameState.LoadKitchen ||
+                    session == null ||
+                    session.DLC != DIYLevelAssetBundleManager.diyLevelDLCId)
+                    return;
+
+                LevelSetLoadingPatch.RejectMissingMap(load);
+                return;
+            }
+            if (isMapWithUid)
+            {
+                load.m_Scene = DIYLevelAssetBundleManager.defaultWorldMap;
+                scene = DIYLevelAssetBundleManager.defaultWorldMap;
             }
 
-            foreach (var kv in DIYLevelAssetBundleManager.levelSetInfos)
-            {
-                if (kv.Value.worldMapInfo != null && kv.Value.worldMapInfo.sceneName == assetBundleName)
-                {
-                    DIYLevelAssetBundleManager.LoadWorldMapClientPatch(kv.Value);
-                    return;
-                }
-                if (kv.Value.levelInfos.Contains(x => x.sceneName == assetBundleName))
-                {
-                    DIYLevelAssetBundleManager.LoadLevelClientPatch(assetBundleName);
-                    return;
-                }
-            }
+            if (scene == DIYLevelAssetBundleManager.defaultWorldMap ||
+                string.Equals(scene, set.worldMapSceneName, StringComparison.OrdinalIgnoreCase))
+                DIYLevelAssetBundleManager.LoadWorldMapClientPatch(set);
+            else
+                DIYLevelAssetBundleManager.LoadLevelClientPatch(scene, set);
+
+            LevelSetLoader.Select(set);
+            if (!LevelSetLoader.Current.Ready) load.UseLoadingScreen = true;
         }
 
         [HarmonyPostfix]

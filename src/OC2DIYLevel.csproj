@@ -129,7 +129,7 @@
     <Compile Include="LevelEditor\PseudoPrefabReplaceMaterial.cs" />
     <Compile Include="LevelEditor\PseudoPrefabServingStationHorde.cs" />
     <Compile Include="LevelEditor\PseudoPrefabSwitch.cs" />
-    <Compile Include="LevelEditor\DIYLevelSaveManager.cs" />
+    <Compile Include="LevelSetBundles\DIYLevelSaveManager.cs" />
     <Compile Include="LevelEditor\FloatingObjectShake.cs" />
     <Compile Include="LevelEditor\PseudoPrefabConveyor.cs" />
     <Compile Include="LevelEditor\PseudoPrefabAttachingFoodSpawner.cs" />
@@ -138,11 +138,15 @@
     <Compile Include="LevelEditor\PseudoPrefabMeshWithMaterial.cs" />
     <Compile Include="LevelEditor\PseudoPrefabNPC.cs" />
     <Compile Include="LevelEditor\PseudoPrefabCleanPlateStack.cs" />
-    <Compile Include="LevelEditor\DIYLevelAssetBundleManager.cs" />
+    <Compile Include="LevelSetBundles\DIYLevelAssetBundleManager.cs" />
     <Compile Include="DIYLevelEntryUI.cs" />
     <Compile Include="DIYLevelPlugin.cs" />
     <Compile Include="Extension.cs" />
     <Compile Include="LevelEditor\LevelConfigSetup.cs" />
+    <Compile Include="LevelSetBundles\LevelSetMetadata.cs" />
+    <Compile Include="LevelSetBundles\LevelSetCatalog.cs" />
+    <Compile Include="LevelSetBundles\LevelSetLoader.cs" />
+    <Compile Include="LevelSetBundles\LevelSetLoadingPatch.cs" />
     <Compile Include="LevelEditor\PseudoPrefab.cs" />
     <Compile Include="LevelEditor\PseudoPrefabDispenser.cs" />
     <Compile Include="LevelEditor\PseudoPrefabCookingUtensil.cs" />

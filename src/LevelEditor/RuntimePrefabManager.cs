@@ -19,7 +19,7 @@ namespace OC2DIYLevel
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name == "StartScreen")
+            if (scene.name == "StartScreen" || scene.name == "Lobbies")
             {
                 ClearAllRuntimePrefabs(isQuit: true);
             }

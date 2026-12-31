@@ -410,8 +410,10 @@ namespace OC2DIYLevel
 
         [HarmonyPrefix]
         [HarmonyPatch(typeof(T17Text), "SetNewLocalizationTag")]
-        private static void T17Text_SetNewLocalizationTag_Patch(ref string newTag)
+        private static void T17Text_SetNewLocalizationTag_Patch(T17Text __instance, ref string newTag)
         {
+            if (!__instance.m_bNeedsLocalization)
+                return;
             newTag = LocalizationParser.ParseText(newTag);
         }
 
@@ -1494,7 +1496,7 @@ namespace OC2DIYLevel
         [HarmonyPatch(typeof(MultiplayerController), "StartSynchronisation")]
         private static void MultiplayerController_StartSynchronisation_Patch()
         {
-            if (!DIYLevelAssetBundleManager.IsInitialized) return;
+            if (!PseudoPrefabManagerBase.IsInCustomScene) return;
             PseudoPrefabManagerBase.SetupAfterStartSynchronisingAllPseudoPrefabs();
         }
 

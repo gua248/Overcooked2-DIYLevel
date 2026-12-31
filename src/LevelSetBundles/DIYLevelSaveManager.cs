@@ -1,5 +1,4 @@
-﻿using LevelEditorStub;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,12 +6,11 @@ using System.Reflection;
 using System.Text;
 using UnityEngine;
 
-
-namespace OC2DIYLevel
+namespace OC2DIYLevel.LevelSetBundles
 {
     public static class DIYLevelSaveManager
     {
-        public static SaveLoadResult LoadData(LevelSetInfoSO levelSet)
+        public static SaveLoadResult LoadData(LevelSetMetadata levelSet)
         {
             GameSession diyLevelGameSession = GameUtils.GetGameSession();
             if (diyLevelGameSession.SaveSlot == -1) return SaveLoadResult.NotSaveable;
@@ -75,9 +73,13 @@ namespace OC2DIYLevel
             }
         }
 
-        public static SaveLoadResult SaveFile(LevelSetInfoSO levelSet)
+        public static SaveLoadResult SaveFile(LevelSetMetadata levelSet)
         {
             GameSession diyLevelGameSession = GameUtils.GetGameSession();
+
+            if (levelSet == null || diyLevelGameSession == null || diyLevelGameSession.SaveSlot < 0)
+                return SaveLoadResult.NotSaveable;
+
             SaveManager saveManager = (SaveManager)diyLevelGameSession.GetType()
                 .GetField("m_saveManager", BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(diyLevelGameSession);
@@ -89,8 +91,6 @@ namespace OC2DIYLevel
             var progress = diyLevelGameSession.Progress;
             int _slot = diyLevelGameSession.SaveSlot;
 
-            LevelInfoSO[] levelInfos = levelSet == null ? DIYLevelAssetBundleManager.GetAllLevelInfos() : levelSet.levelInfos;
-            SceneDirectoryData sceneDirectoryData = diyLevelGameSession.Progress.GetSceneDirectory();
             FileStream fileStream = null;
             try
             {
@@ -100,23 +100,21 @@ namespace OC2DIYLevel
                 {
                     Directory.CreateDirectory(path);
                 }
+
                 DIYLevelSaveData data = new DIYLevelSaveData();
                 LevelData[] levelDatas = new LevelData[_data.Levels.Length];
                 for (int i = 0; i < _data.Levels.Length; i++)
                 {
-                    int levelId = _data.Levels[i].LevelId;
-                    int index = levelInfos.FindIndex_Predicate(
-                        x => sceneDirectoryData.Scenes[levelId].HasScene(x.sceneName));
-                    LevelSetInfoSO levelSetInfo = DIYLevelAssetBundleManager.levelSetInfos.Find(
-                        x => x.Value.levelInfos.Contains(levelInfos[index])).Value;
-                    LevelData levelData = new LevelData
+                    var progressEntry = _data.Levels[i];
+                    var level = levelSet.levelInfos[progressEntry.LevelId];
+
+                    levelDatas[i] = new LevelData
                     {
-                        sceneName = levelInfos[index].sceneName,
-                        levelName = $"{levelSetInfo.levelSetName}/{levelInfos[index].levelName}",
-                        highScore = _data.Levels[i].HighScore,
-                        stars = _data.Levels[i].ScoreStars,
+                        sceneName = level.sceneName,
+                        levelName = $"{levelSet.levelSetName}/{level.levelName}",
+                        highScore = progressEntry.HighScore,
+                        stars = progressEntry.ScoreStars,
                     };
-                    levelDatas[i] = levelData;
                 }
 
                 if (File.Exists(fileAddress))
@@ -171,7 +169,7 @@ namespace OC2DIYLevel
             return entry.SceneVarients.Any(x => x.SceneName == sceneName);
         }
 
-        public static string SanitizeLevelSetName(LevelSetInfoSO levelSet)
+        public static string SanitizeLevelSetName(LevelSetMetadata levelSet)
         {
             string name = levelSet.levelSetName;
             if (string.IsNullOrEmpty(name))
@@ -188,7 +186,7 @@ namespace OC2DIYLevel
             return name;
         }
 
-        public static string GetFileAddress(LevelSetInfoSO levelSet, int slot)
+        public static string GetFileAddress(LevelSetMetadata levelSet, int slot)
         {
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             if (levelSet == null)
