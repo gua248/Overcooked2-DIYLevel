@@ -93,8 +93,10 @@ namespace OC2DIYLevel.LevelSetBundles
         private int failed;
         private int unsaved;
         private readonly List<string> duplicates = new List<string>();
+        private readonly List<string> duplicateBaseUIDs = new List<string>();
 
         public bool Ready { get; private set; }
+
         public List<KeyValuePair<string, LevelSetMetadata>> Entries { get { return entries; } }
 
         public void Scan(string root)
@@ -154,6 +156,18 @@ namespace OC2DIYLevel.LevelSetBundles
 
                 return true;
             });
+
+            foreach (var group in entries
+                .Where(x => !string.IsNullOrEmpty(x.Value.baseUID))
+                .GroupBy(x => x.Value.baseUID, StringComparer.OrdinalIgnoreCase))
+            {
+                if (group.Count() < 2) continue;
+
+                string names = string.Join(" / ", group.Select(x => Path.GetFileName(x.Key)).ToArray());
+
+                duplicateBaseUIDs.Add(names);
+                DIYLevelPlugin.Log($"Duplicate baseUID {group.Key}: {names}");
+            }
 
             Ready = true;
         }
@@ -277,10 +291,17 @@ namespace OC2DIYLevel.LevelSetBundles
                     "关卡集 UID 重复（保留 / 跳过）：") +
                     "\n" + string.Join("\n", duplicates.ToArray()));
 
+            if (duplicateBaseUIDs.Count > 0)
+                messages.Add(UIUtils.GetLocalizedText(
+                    "Duplicate level set baseUID (all kept)",
+                    "关卡集 baseUID 重复（均保留）") +
+                    "\n" + string.Join("\n", duplicateBaseUIDs.ToArray()));
+
             if (messages.Count == 0) return;
 
             failed = unsaved = 0;
             duplicates.Clear();
+            duplicateBaseUIDs.Clear();
 
             UIUtils.ShowWarningDialog(string.Join("\n\n", messages.ToArray()));
         }
